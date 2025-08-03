@@ -29,15 +29,15 @@
         "esbuild": "0.24.0"
     },
     "dependencies": {
-        "@astrojs/mdx": "^4.3.1",
+        "@astrojs/mdx": "^4.3.3",
         "@astrojs/partytown": "^2.1.4",
         "@astrojs/rss": "^4.0.12",
-        "@astrojs/sitemap": "^3.4.1",
+        "@astrojs/sitemap": "^3.4.2",
         "@astrojs/tailwind": "^6.0.2",
         "@fontsource/roboto": "^5.2.6",
         "@jop-software/astro-cookieconsent": "^3.0.1",
         "@tailwindcss/typography": "^0.5.16",
-        "astro": "^5.12.3",
+        "astro": "^5.12.8",
         "astro-google-fonts-optimizer": "^0.2.2",
         "marked": "^16.1.1",
         "mdast-util-to-string": "^4.0.0",
@@ -47,7 +47,7 @@
     "devDependencies": {
         "@eslint/js": "^9.32.0",
         "@fsouza/prettierd": "^0.26.1",
-        "@playwright/test": "^1.54.1",
+        "@playwright/test": "^1.54.2",
         "@types/node": "^24.1.0",
         "@typescript-eslint/parser": "^8.38.0",
         "commitizen": "^4.3.1",
