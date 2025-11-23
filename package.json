@@ -29,17 +29,17 @@
         "esbuild": "0.24.0"
     },
     "dependencies": {
-        "@astrojs/mdx": "^4.3.10",
+        "@astrojs/mdx": "^4.3.12",
         "@astrojs/partytown": "^2.1.4",
-        "@astrojs/rss": "^4.0.13",
+        "@astrojs/rss": "^4.0.14",
         "@astrojs/sitemap": "^3.6.0",
         "@astrojs/tailwind": "^6.0.2",
-        "@fontsource/roboto": "^5.2.8",
+        "@fontsource/roboto": "^5.2.9",
         "@jop-software/astro-cookieconsent": "^3.0.1",
         "@tailwindcss/typography": "^0.5.19",
-        "astro": "^5.15.8",
+        "astro": "^5.16.0",
         "astro-google-fonts-optimizer": "^0.2.2",
-        "marked": "^17.0.0",
+        "marked": "^17.0.1",
         "mdast-util-to-string": "^4.0.0",
         "reading-time": "^1.5.0",
         "tailwindcss": "^3.4.18"
@@ -49,7 +49,7 @@
         "@fsouza/prettierd": "^0.26.2",
         "@playwright/test": "^1.56.1",
         "@types/node": "^24.10.1",
-        "@typescript-eslint/parser": "^8.46.4",
+        "@typescript-eslint/parser": "^8.47.0",
         "commitizen": "^4.3.1",
         "cz-conventional-changelog": "^3.3.0",
         "eslint": "^9.39.1",
@@ -57,11 +57,11 @@
         "eslint_d": "^14.3.0",
         "globals": "^16.5.0",
         "husky": "^9.1.7",
-        "lint-staged": "^16.2.6",
+        "lint-staged": "^16.2.7",
         "npm-check-updates": "^19.1.2",
         "prettier": "^3.6.2",
         "prettier-plugin-tailwindcss": "^0.7.1",
         "sort-package-json": "^3.4.0",
-        "typescript-eslint": "^8.46.4"
+        "typescript-eslint": "^8.47.0"
     }
 }
