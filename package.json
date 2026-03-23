@@ -37,7 +37,7 @@
         "@fontsource/roboto": "^5.2.10",
         "@jop-software/astro-cookieconsent": "^3.0.1",
         "@tailwindcss/typography": "^0.5.19",
-        "astro": "^5.18.0",
+        "astro": "^5.18.1",
         "astro-google-fonts-optimizer": "^0.2.2",
         "marked": "^17.0.4",
         "mdast-util-to-string": "^4.0.0",
