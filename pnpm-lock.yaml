@@ -94,8 +94,8 @@ importers:
         specifier: ^16.4.0
         version: 16.4.0
       npm-check-updates:
-        specifier: ^19.6.5
-        version: 19.6.5
+        specifier: ^20.0.1
+        version: 20.0.1
       prettier:
         specifier: ^3.8.1
         version: 3.8.1
@@ -2217,8 +2217,8 @@ packages:
     resolution: {integrity: sha512-bdok/XvKII3nUpklnV6P2hxtMNrCboOjAcyBuQnWEhO665FwrSNRxU+AqpsyvO6LgGYPspN+lu5CLtw4jPRKNA==}
     engines: {node: '>=0.10.0'}
 
-  npm-check-updates@19.6.5:
-    resolution: {integrity: sha512-XlBUMC30relXfEerrnX239W9iB30U6Woz0Hj42Sv6iSF4EGOvj2mS2r45sZ3RglH0VPBxXOWooMxObZ/SMZhrw==}
+  npm-check-updates@20.0.1:
+    resolution: {integrity: sha512-YuzpyL1Od5dJzpeETVh2H5o1I8tpi0zkf6v7k7rXwUDfiDliBX9dgVIb7FlEfp8Lu2RtECAv63ZHm/rqpIhYsw==}
     engines: {node: '>=20.0.0', npm: '>=8.12.1'}
     hasBin: true
 
@@ -5767,7 +5767,7 @@ snapshots:
 
   normalize-range@0.1.2: {}
 
-  npm-check-updates@19.6.5: {}
+  npm-check-updates@20.0.1: {}
 
   nth-check@2.1.1:
     dependencies:
