@@ -1,0 +1,6 @@
+# Supply-chain protection: only install package versions older than 3 days
+minimumReleaseAge: 4320
+
+allowBuilds:
+  esbuild: true
+  sharp: true

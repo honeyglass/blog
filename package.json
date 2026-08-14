@@ -2,6 +2,7 @@
     "name": "honey.glass",
     "version": "0.0.1",
     "type": "module",
+    "packageManager": "pnpm@11.21.0",
     "scripts": {
         "astro": "astro",
         "build": "astro build",
@@ -24,9 +25,6 @@
         "commitizen": {
             "path": "./node_modules/cz-conventional-changelog"
         }
-    },
-    "resolutions": {
-        "esbuild": "0.24.0"
     },
     "dependencies": {
         "@astrojs/mdx": "^4.3.14",
