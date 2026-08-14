@@ -4,3 +4,5 @@ minimumReleaseAge: 4320
 allowBuilds:
   esbuild: true
   sharp: true
+  # workerd is pulled in by wrangler, which wrangler-action installs on deploy
+  workerd: true
