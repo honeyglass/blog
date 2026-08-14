@@ -8,12 +8,25 @@ import Nav from '../components/Nav.astro';
 export type Props = HeadProps & { showHeader?: boolean };
 
 const { showHeader = true, ...head } = Astro.props;
+
+// Baked in at build time, so it reflects the date of the last deployment
+const deployedAt = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'Europe/Berlin',
+})
+    .format(new Date())
+    .replace(':', '.');
 ---
 
 <!doctype html>
 <html lang="en" class="antialiased break-words cc--darkmode">
     <!---------------------------------->
-    <!-- Ad Astra Per Aspera 🚀 🪐 ✨ -->
+    <Fragment set:html={`<!-- Ad Astra Per Aspera 🚀 🪐 ✨ | deployed: ${deployedAt} -->`} />
     <!---------------------------------->
     <head>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@v3.0.0/dist/cookieconsent.css">
