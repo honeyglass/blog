@@ -72,10 +72,14 @@ export default defineConfig({
 
     /* Run your local dev server before starting the tests */
     webServer: {
-        command: 'npm run preview',
+        /*
+         * Astro 7 daemonizes `astro preview`, so the start command exits
+         * immediately; keep a foreground process alive via `logs --follow`
+         * so Playwright does not treat the server as crashed.
+         */
+        command: 'npx astro preview && npx astro preview logs --follow',
         url: 'http://localhost:4321/',
-        // timeout: 120 * 1000,
-        timeout: 5 * 1000,
+        timeout: 15 * 1000,
         reuseExistingServer: !process.env.CI
     }
 });

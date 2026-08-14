@@ -1,13 +1,17 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
-import tailwind from '@astrojs/tailwind';
+import tailwindcss from '@tailwindcss/vite';
 import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs';
 import partytown from '@astrojs/partytown';
 
 // https://astro.build/config
 export default defineConfig({
     site: 'https://honey.glass',
+    // Keep pre-v7 whitespace handling; the v7 'jsx' default strips spaces
+    // between inline elements and breaks text like "a, b and c".
+    compressHTML: true,
     integrations: [
         mdx(),
         sitemap(),
@@ -15,13 +19,15 @@ export default defineConfig({
             config: {
                 forward: ['dataLayer.push']
             }
-        }),
-        tailwind({
-            applyBaseStyles: false
         })
     ],
+    vite: {
+        plugins: [tailwindcss()]
+    },
     markdown: {
-        remarkPlugins: [remarkReadingTime],
+        processor: unified({
+            remarkPlugins: [remarkReadingTime]
+        }),
         shikiConfig: {
             // Choose from Shiki's built-in themes (or add your own)
             // https://github.com/shikijs/shiki/blob/main/docs/themes.md

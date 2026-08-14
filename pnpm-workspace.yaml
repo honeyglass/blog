@@ -1,6 +1,11 @@
 # Supply-chain protection: only install package versions older than 3 days
 minimumReleaseAge: 4320
 
+# Astro's prerender worker resolves bare imports from the cwd; hoist `cookie`
+# into the project root so resolution never escapes to a parent node_modules.
+publicHoistPattern:
+  - cookie
+
 allowBuilds:
   esbuild: true
   sharp: true

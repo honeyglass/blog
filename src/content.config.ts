@@ -1,4 +1,6 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
 const seoSchema = z.object({
     title: z.string().min(5).max(120).optional(),
@@ -13,6 +15,7 @@ const seoSchema = z.object({
 });
 
 const blog = defineCollection({
+    loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/blog' }),
     schema: z.object({
         title: z.string(),
         excerpt: z.string().optional(),
@@ -25,20 +28,17 @@ const blog = defineCollection({
 });
 
 const pages = defineCollection({
+    loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/pages' }),
     schema: z.object({
         title: z.string(),
         seo: seoSchema.optional()
     })
 });
 
-// const projects = defineCollection({
-//     schema: z.object({
-//         title: z.string(),
-//         description: z.string().optional(),
-//         publishDate: z.coerce.date(),
-//         isFeatured: z.boolean().default(false),
-//         seo: seoSchema.optional()
-//     })
-// });
+// Schemaless like the auto-generated collection it replaces; add a schema when
+// the projects section gets real content.
+const projects = defineCollection({
+    loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/projects' })
+});
 
-export const collections = { blog, pages /* projects */ };
+export const collections = { blog, pages, projects };
