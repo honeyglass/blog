@@ -24,7 +24,7 @@ At the end of the article, you will find an interesting reference to another art
 
 **Typesetting conventions**
 
-**^?**<br>
+**^?**<br />
 In all the code examples, I use the **"// ^?"** markup format, also known as <span class="hyphens-none">[twoSlashQuery](https://www.typescriptlang.org/dev/twoslash/)</span> to show the expected type in the TypeScript Playground, making it easier to understand the compiler's expected type.
 
 ## The never type
@@ -237,7 +237,7 @@ const resutl = loop1();
 //    ^? string
 ```
 
-The following code isn't part of the article, but from my own experience, I can say it's not great to have question marks in your head. You might be wondering in what situations one would use an infinite loop without crashing the runtime (Browser, Node, Bun, Deno). A self-contained functional unit you could, for example, wait every {n} seconds in a while loop to output the date. The possibilities here are limitless.
+The following code isn't part of the article, but from my own experience, I can say it's not great to have question marks in your head. You might be wondering in what situations one would use an infinite loop without crashing the runtime (Browser, Node, Bun, Deno). A self-contained functional unit you could, for example, wait every \{n\} seconds in a while loop to output the date. The possibilities here are limitless.
 
 ```ts
 const clock = async function () {

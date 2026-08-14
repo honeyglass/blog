@@ -1,0 +1,12 @@
+---
+export type Props = { title?: string };
+
+const { title } = Astro.props;
+---
+
+<aside class="my-10 border border-dashed border-main bg-muted px-6 py-6 sm:px-8 sm:py-8">
+    {title && <p class="!mt-0 !mb-4 font-serif text-xl font-medium leading-tight sm:text-2xl">{title}</p>}
+    <div class="font-serif text-lg italic leading-normal [&>:first-child]:mt-0 [&>:last-child]:mb-0">
+        <slot />
+    </div>
+</aside>
