@@ -11,6 +11,12 @@ jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Allow the failure comment on pull requests, also for dependabot runs
+      # (dependabot tokens are read-only unless granted explicitly).
+      pull-requests: write
+      issues: write
     steps:
     - uses: actions/checkout@v7
     - uses: pnpm/action-setup@v6
@@ -25,14 +31,25 @@ jobs:
     - name: Preview your build locally, before deploying
       run: pnpm run build
     - name: Run Playwright tests
+      id: e2e
       run: pnpm run test:e2e
     - name: Upload Playwright report (visual diffs) on failure
+      id: report
       uses: actions/upload-artifact@v7
       if: ${{ failure() }}
       with:
         name: playwright-report
         path: playwright-report/
         retention-days: 30
+    - name: Comment failed tests on pull request
+      if: ${{ failure() && steps.e2e.conclusion == 'failure' && github.event_name == 'pull_request' }}
+      uses: actions/github-script@v9
+      env:
+        REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+      with:
+        script: |
+          const commentFailedTests = require('./.github/scripts/comment-failed-tests.cjs');
+          await commentFailedTests({ github, context });
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:
