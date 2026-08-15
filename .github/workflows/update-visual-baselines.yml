@@ -1,0 +1,36 @@
+name: Update visual baselines
+on:
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build site
+        run: pnpm run build
+      - name: Regenerate linux baselines
+        run: pnpm exec playwright test --project=visual --update-snapshots
+      - name: Open pull request with updated baselines
+        uses: peter-evans/create-pull-request@v7
+        with:
+          add-paths: tests/visual.spec.ts-snapshots/*.png
+          branch: chore/update-visual-baselines
+          commit-message: 'test(visual): update linux screenshot baselines'
+          title: 'test(visual): update linux screenshot baselines'
+          body: |
+            Automated refresh of the Playwright visual regression baselines
+            (linux, chromium). Review the changed screenshots and merge if
+            this visual state is intended.

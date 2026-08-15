@@ -107,6 +107,42 @@ see src/drafts/
 **Auto generate tests with Codegen:**
 `pnpm exec playwright codegen`
 
+### Visual regression tests
+
+Besides the aria content tests, every public page is compared against a
+committed baseline screenshot (`tests/visual.spec.ts`):
+
+- The routes are read from the sitemap in `dist/`, so new pages are covered
+  automatically. Both light and dark mode are tested (Chromium only).
+- Baselines live in `tests/visual.spec.ts-snapshots/`, separated per platform
+  (`-darwin` for local runs, `-linux` for CI).
+- A page fails when more than 2% of its pixels differ, or when no baseline
+  exists yet. A failing dependabot PR therefore means: the update changed how
+  the blog looks — check the `playwright-report` artifact for the diff images.
+- Webfonts are replayed offline from `tests/fixtures/google-fonts.har`, so the
+  tests never depend on the Google Fonts CDN.
+
+**Update baselines after an intentional design or content change:**
+
+```sh
+# macOS (local baselines)
+pnpm run build
+npx playwright test --project=visual --update-snapshots
+```
+
+For the linux baselines used in CI, run the **"Update visual baselines"**
+GitHub workflow (Actions tab) and merge the pull request it opens.
+
+**Refresh the font fixture after changing the font setup** (new family or
+weights in `BaseHead.astro`):
+
+```sh
+UPDATE_FONTS_HAR=1 npx playwright test --project=visual --workers=1
+```
+
+Then update the baselines as described above, since new fonts change how the
+pages render.
+
 ### Inside of theme, you'll see the following folders and files:
 
 ```text
@@ -124,7 +160,6 @@ see src/drafts/
 ├── astro.config.mjs
 ├── package.json
 ├── README.md
-├── tailwind.config.cjs
 └── tsconfig.json
 ```
 

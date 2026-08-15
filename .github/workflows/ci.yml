@@ -1,4 +1,4 @@
-name: Honey.glass e2e content tests
+name: Honey.glass e2e content and visual tests
 on:
   push:
     branches: [ main ]
@@ -26,6 +26,13 @@ jobs:
       run: pnpm run build
     - name: Run Playwright tests
       run: pnpm run test:e2e
+    - name: Upload Playwright report (visual diffs) on failure
+      uses: actions/upload-artifact@v7
+      if: ${{ failure() }}
+      with:
+        name: playwright-report
+        path: playwright-report/
+        retention-days: 30
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:

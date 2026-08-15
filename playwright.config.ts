@@ -23,6 +23,12 @@ export default defineConfig({
     workers: process.env.CI ? 1 : undefined,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
     reporter: 'html',
+    expect: {
+        toHaveScreenshot: {
+            /* Tolerate sub-percent rendering noise; alert on real layout changes. */
+            maxDiffPixelRatio: 0.02
+        }
+    },
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         /* Base URL to use in actions like `await page.goto('/')`. */
@@ -36,17 +42,27 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
-            use: { ...devices['Desktop Chrome'] }
+            use: { ...devices['Desktop Chrome'] },
+            testIgnore: '**/visual.spec.ts'
         },
 
         {
             name: 'firefox',
-            use: { ...devices['Desktop Firefox'] }
+            use: { ...devices['Desktop Firefox'] },
+            testIgnore: '**/visual.spec.ts'
         },
 
         {
             name: 'webkit',
-            use: { ...devices['Desktop Safari'] }
+            use: { ...devices['Desktop Safari'] },
+            testIgnore: '**/visual.spec.ts'
+        },
+
+        /* Visual regression runs on a single engine to keep baselines stable */
+        {
+            name: 'visual',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: '**/visual.spec.ts'
         }
 
         /* Test against mobile viewports. */
