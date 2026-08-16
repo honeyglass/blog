@@ -47,7 +47,7 @@
         "@eslint/js": "^10.0.1",
         "@fsouza/prettierd": "^0.29.0",
         "@playwright/test": "^1.62.1",
-        "@types/node": "^25.9.2",
+        "@types/node": "^26.2.0",
         "@typescript-eslint/parser": "^8.67.0",
         "commitizen": "^4.3.2",
         "cz-conventional-changelog": "^3.3.0",
