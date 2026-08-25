@@ -75,7 +75,9 @@ export default defineConfig({
                 '**/visual.spec.ts',
                 '**/content.spec.ts',
                 '**/baseline-parity.spec.ts',
-                '**/drafts.*.spec.ts'
+                '**/drafts.*.spec.ts',
+                '**/tooling.spec.ts',
+                '**/watcher.spec.ts'
             ]
         },
 
@@ -86,7 +88,9 @@ export default defineConfig({
                 '**/visual.spec.ts',
                 '**/content.spec.ts',
                 '**/baseline-parity.spec.ts',
-                '**/drafts.*.spec.ts'
+                '**/drafts.*.spec.ts',
+                '**/tooling.spec.ts',
+                '**/watcher.spec.ts'
             ]
         },
 
@@ -97,7 +101,9 @@ export default defineConfig({
                 '**/visual.spec.ts',
                 '**/content.spec.ts',
                 '**/baseline-parity.spec.ts',
-                '**/drafts.*.spec.ts'
+                '**/drafts.*.spec.ts',
+                '**/tooling.spec.ts',
+                '**/watcher.spec.ts'
             ]
         },
 
@@ -155,6 +161,27 @@ export default defineConfig({
             fullyParallel: false,
             /* First request against a cold dev server compiles the page. */
             timeout: 60_000
+        },
+
+        /*
+         * Our own tooling - the watcher's route diff and this config's BASE_URL
+         * override. Plain Node checks, no browser and no server involved.
+         */
+        {
+            name: 'tooling',
+            testMatch: '**/tooling.spec.ts'
+        },
+
+        /*
+         * The watcher's publish flow, end to end, in a throwaway copy of the
+         * project (see the spec). Slow by nature - it builds and runs both
+         * suites twice - and serial, because two copies would fight over the
+         * preview port.
+         */
+        {
+            name: 'watcher',
+            testMatch: '**/watcher.spec.ts',
+            fullyParallel: false
         }
 
         /* Test against mobile viewports. */
