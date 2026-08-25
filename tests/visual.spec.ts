@@ -56,7 +56,11 @@ for (const path of publicRoutes()) {
                     fullPage: true,
                     // Long article pages need multiple capture+compare rounds to
                     // stabilize, which does not fit the default 5s expect timeout.
-                    timeout: 30_000,
+                    // 60s, not 30s: the longest article is ~23_000px tall and its
+                    // height still settles across rounds. 30s held when the visual
+                    // project ran alone but timed out whenever content ran next to
+                    // it. The ceiling costs nothing on a page that settles fast.
+                    timeout: 60_000,
                     // Third-party giscus comments change whenever someone comments;
                     // mask them so only our own layout is compared.
                     mask: [page.locator('.giscus')]

@@ -90,7 +90,15 @@ export default defineConfig({
         {
             name: 'visual',
             use: { ...devices['Desktop Chrome'] },
-            testMatch: '**/visual.spec.ts'
+            testMatch: '**/visual.spec.ts',
+            /*
+             * Above Playwright's 30s default, which the screenshot assertion in
+             * visual.spec.ts has to fit inside: the longest article is ~23_000px
+             * tall and needs several capture+compare rounds before its height
+             * settles. 30s held when this project ran alone and timed out as soon
+             * as the content project ran next to it.
+             */
+            timeout: 90_000
         },
 
         /*
