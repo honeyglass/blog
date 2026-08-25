@@ -372,19 +372,70 @@ fails locally when the two halves drift apart - once because a route has no
 linux baseline at all, once because darwin baselines changed while no linux
 baseline did.
 
-**Update baselines after an intentional design or content change:**
+#### Updating the baselines, step by step
+
+**When:** after any change that alters how a page looks or what it contains —
+a new or edited article, a design tweak, a footer link, a dependency update
+that shifts the rendering. You notice it when the visual project fails locally
+with a diff that shows exactly the change you made. A failure you did **not**
+expect is a regression; fix the code instead of the baseline.
+
+**Why two steps:** the screenshots are stored per platform. Your machine
+writes and reads only `*-darwin.png`, CI only `*-linux.png`. Fonts, anti-aliasing
+and scrollbars differ between the two, so one half cannot stand in for the
+other. Nothing on your Mac can produce the linux half; only a linux runner
+can, which is what the workflow below is for.
+
+**Step 1 — the macOS half, on your machine:**
 
 ```sh
-# 1. macOS half - makes the local run green
 pnpm run build:only
 pnpm run test:visual:update   # or answer y to the prompt after a failed run
 ```
 
-2. Push the branch. The `test` job goes red, because CI still compares against
-   the old linux baselines.
-3. Run the **"Update visual baselines"** workflow (Actions tab) on that branch
-   and merge the pull request it opens. Now both halves agree and the parity
-   guard passes again.
+Review the changed PNGs (`git diff --stat tests/visual.spec.ts-snapshots/`),
+commit them together with the change that caused them, and push. Before the
+commit the parity guard is red ("darwin baselines changed while no linux
+baseline did"); it reads `git status`, so it turns green with the commit. The
+linux files are still the old ones at this point — the guard only makes the
+gap visible while it is uncommitted, it cannot close it.
+
+**Step 2 — the linux half, on CI.** The `test` job of your push goes red on the
+same routes; that is expected and is the cue for this step. Run the
+**"Update visual baselines"** workflow on `main`:
+
+```sh
+gh workflow run update-visual-baselines.yml --ref main
+```
+
+or in the browser: repository → **Actions** → left sidebar → **Update visual
+baselines** → **Run workflow** → keep `main` → **Run workflow**. The workflow
+builds the site on a linux runner, runs the visual project with
+`--update-snapshots`, and opens a pull request `chore/update-visual-baselines`
+that contains only the changed `*-linux.png`. It never touches darwin files and
+never writes into `main` directly, so the new screenshots are reviewed like any
+other change.
+
+**Step 3 — review and merge.** Open the pull request, look at the changed
+screenshots (GitHub renders a before/after slider for PNGs), and merge when they
+show the change you intended and nothing else. Then locally:
+
+```sh
+git pull
+```
+
+Now both halves describe the same site, the `test` job on `main` is green, and
+`pnpm run test:all` passes locally too.
+
+**What can go wrong:**
+
+- The workflow opens no pull request: nothing changed on linux, so the darwin
+  update was cosmetic noise below the 2% threshold. Nothing to do.
+- The pull request shows more routes than you changed: something shifted
+  globally (fonts, a shared component, an updated browser). Check whether that
+  was intended before merging.
+- You forget step 2: the parity guard stays green locally, but every push to
+  `main` fails the `test` job until the linux half catches up.
 
 **Refresh the font fixture after changing the font setup** (new family or
 weights in `BaseHead.astro`):
