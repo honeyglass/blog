@@ -60,19 +60,19 @@ export default defineConfig({
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
-            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts']
+            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts', '**/baseline-parity.spec.ts']
         },
 
         {
             name: 'firefox',
             use: { ...devices['Desktop Firefox'] },
-            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts']
+            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts', '**/baseline-parity.spec.ts']
         },
 
         {
             name: 'webkit',
             use: { ...devices['Desktop Safari'] },
-            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts']
+            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts', '**/baseline-parity.spec.ts']
         },
 
         /*
@@ -91,6 +91,15 @@ export default defineConfig({
             name: 'visual',
             use: { ...devices['Desktop Chrome'] },
             testMatch: '**/visual.spec.ts'
+        },
+
+        /*
+         * The parity guard is a plain file check, not a snapshot test. It gets
+         * its own project so that --update-snapshots runs never trip over it.
+         */
+        {
+            name: 'baselines',
+            testMatch: '**/baseline-parity.spec.ts'
         }
 
         /* Test against mobile viewports. */
