@@ -8,6 +8,38 @@ on:
       - synchronize
       - reopened
 jobs:
+  # The aria/content baselines are checked in their own job so a pure content
+  # regression is visible without digging through the browser matrix. This job
+  # never writes baselines - use the "Update content baselines" workflow.
+  content:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v7
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+    - name: Install Playwright Chromium
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Build site
+      run: pnpm run build:only
+    - name: Run content snapshot tests
+      # Through the wrapper so a failure names the workflow that fixes it.
+      run: node scripts/test.mjs --project=content --update-snapshots=none
+    - name: Upload Playwright report on failure
+      uses: actions/upload-artifact@v7
+      if: ${{ failure() }}
+      with:
+        name: playwright-report-content
+        path: playwright-report/
+        retention-days: 30
+
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
@@ -29,7 +61,9 @@ jobs:
     - name: Install Playwright Browsers
       run: pnpm exec playwright install --with-deps
     - name: Preview your build locally, before deploying
-      run: pnpm run build
+      # build:only, not build - `build` regenerates missing aria baselines,
+      # which must never happen on CI. The content job verifies them read-only.
+      run: pnpm run build:only
     - name: Run Playwright tests
       id: e2e
       run: pnpm run test:e2e
@@ -60,7 +94,7 @@ jobs:
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     name: Deploy honey.glass
-    needs: test
+    needs: [test, content]
     permissions:
       contents: read
       deployments: write

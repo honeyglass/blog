@@ -24,7 +24,7 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Build site
-        run: pnpm run build
+        run: pnpm run build:only
       - name: Regenerate linux baselines
         run: pnpm exec playwright test --project=visual --update-snapshots
       - name: Open pull request with updated baselines

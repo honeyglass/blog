@@ -1,0 +1,42 @@
+name: Update content baselines
+on:
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      # The commit created by create-pull-request must not run the husky
+      # hooks (commitizen needs a TTY).
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build site
+        run: pnpm run build:only
+      - name: Regenerate aria baselines
+        # --update-snapshots (all), not =missing: this workflow is the way to
+        # accept an intentional content change on an existing page.
+        run: pnpm exec playwright test --project=content --update-snapshots
+      - name: Open pull request with updated baselines
+        uses: peter-evans/create-pull-request@v8
+        with:
+          add-paths: tests/expect-contents/*.aria.yml
+          branch: chore/update-content-baselines
+          commit-message: 'test(content): update aria snapshot baselines'
+          title: 'test(content): update aria snapshot baselines'
+          body: |
+            Automated refresh of the Playwright aria snapshot baselines in
+            tests/expect-contents/. Review the changed accessibility trees and
+            merge if this content state is intended.
