@@ -8,6 +8,17 @@ import { defineConfig, devices } from '@playwright/test';
 // import path from 'path';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+/*
+ * Where the tests point. The default is the port both `astro dev` and
+ * `astro preview` use, so nothing changes for an ordinary run or for CI.
+ * scripts/watch-tests.mjs overrides it when it has to write screenshot
+ * baselines: those must come from a preview of dist/, never from the dev
+ * server next to it, which renders the dev toolbar and unminified markup.
+ * The server has to be up already - `reuseExistingServer` then keeps
+ * Playwright from starting a second one on the default port.
+ */
+const baseURL = process.env.BASE_URL ?? 'http://localhost:4321/';
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -49,7 +60,7 @@ export default defineConfig({
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         /* Base URL to use in actions like `await page.goto('/')`. */
-        baseURL: 'http://localhost:4321/',
+        baseURL,
 
         /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
         trace: 'on-first-retry'
@@ -139,7 +150,7 @@ export default defineConfig({
          * so Playwright does not treat the server as crashed.
          */
         command: 'npx astro preview && npx astro preview logs --follow',
-        url: 'http://localhost:4321/',
+        url: baseURL,
         timeout: 15 * 1000,
         reuseExistingServer: !process.env.CI
     }
