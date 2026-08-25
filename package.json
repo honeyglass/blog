@@ -14,7 +14,7 @@
         "test:content:update": "playwright test --project=content --update-snapshots=changed",
         "test:watch": "node scripts/watch-tests.mjs",
         "test:all": "pnpm run build:only && node scripts/test.mjs",
-        "test:e2e": "pnpm run build:only && node scripts/test.mjs --project=chromium --project=firefox --project=webkit --project=visual --project=baselines",
+        "test:e2e": "pnpm run build:only && node scripts/test.mjs --project=chromium --project=firefox --project=webkit --project=visual --project=baselines --project=drafts-build --project=drafts-dev",
         "test:visual:update": "playwright test --project=visual --update-snapshots=changed",
         "prepare": "husky",
         "preview": "astro preview",

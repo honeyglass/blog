@@ -24,3 +24,6 @@ pnpm-debug.log*
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# fixtures written by tests/drafts.dev.spec.ts during a run
+src/drafts/e2e-*

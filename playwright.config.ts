@@ -71,19 +71,34 @@ export default defineConfig({
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
-            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts', '**/baseline-parity.spec.ts']
+            testIgnore: [
+                '**/visual.spec.ts',
+                '**/content.spec.ts',
+                '**/baseline-parity.spec.ts',
+                '**/drafts.*.spec.ts'
+            ]
         },
 
         {
             name: 'firefox',
             use: { ...devices['Desktop Firefox'] },
-            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts', '**/baseline-parity.spec.ts']
+            testIgnore: [
+                '**/visual.spec.ts',
+                '**/content.spec.ts',
+                '**/baseline-parity.spec.ts',
+                '**/drafts.*.spec.ts'
+            ]
         },
 
         {
             name: 'webkit',
             use: { ...devices['Desktop Safari'] },
-            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts', '**/baseline-parity.spec.ts']
+            testIgnore: [
+                '**/visual.spec.ts',
+                '**/content.spec.ts',
+                '**/baseline-parity.spec.ts',
+                '**/drafts.*.spec.ts'
+            ]
         },
 
         /*
@@ -119,6 +134,27 @@ export default defineConfig({
         {
             name: 'baselines',
             testMatch: '**/baseline-parity.spec.ts'
+        },
+
+        /*
+         * The two halves of the drafts contract (src/drafts/ is dev-only, see
+         * README "Writing"). The build half runs against the preview like every
+         * other suite. The dev half starts its own `astro dev` on port 4323
+         * inside the spec, so it is not tied to `webServer` below and runs its
+         * tests serially against that one server.
+         */
+        {
+            name: 'drafts-build',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: '**/drafts.build.spec.ts'
+        },
+        {
+            name: 'drafts-dev',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: '**/drafts.dev.spec.ts',
+            fullyParallel: false,
+            /* First request against a cold dev server compiles the page. */
+            timeout: 60_000
         }
 
         /* Test against mobile viewports. */
