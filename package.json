@@ -1,6 +1,7 @@
 {
     "name": "honey.glass",
     "version": "0.0.1",
+    "license": "GPL-3.0-only",
     "type": "module",
     "packageManager": "pnpm@11.21.0",
     "scripts": {

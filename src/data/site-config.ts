@@ -90,14 +90,6 @@ const siteConfig: SiteConfig = {
         {
             text: 'Github',
             href: 'https://github.com/SerkanSipahi'
-        },
-        {
-            text: 'LinkedIn',
-            href: 'https://www.linkedin.com/in/serkan-sipahi-59b20081/'
-        },
-        {
-            text: 'XING',
-            href: 'https://www.xing.com/profile/Serkan_Sipahi2/'
         }
     ],
     hero: {
@@ -107,7 +99,7 @@ const siteConfig: SiteConfig = {
             '\n' +
             "I hope my blog lights up the way in this huge, unknown online space. With honey.glass, I aim to create a place where we all share what we know freely, helping and feeding our curiosity. This journey might be tough, but it's also going to be rewarding.\n" +
             '\n' +
-            "You can find me on [Twitter](https://twitter.com/Bitcollage), [GitHub](https://github.com/SerkanSipahi), [LinkedIn](https://www.linkedin.com/in/serkan-sipahi-59b20081/) and [XING](https://www.xing.com/profile/Serkan_Sipahi2/). I'm excited to meet you and share what we know. Let's make the online world a better place together!",
+            "You can find me on [Twitter](https://twitter.com/Bitcollage) and [GitHub](https://github.com/SerkanSipahi). I'm excited to meet you and share what we know. Let's make the online world a better place together!",
         image: {
             src: 'space.webp',
             alt: 'A black hole in space.'

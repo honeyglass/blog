@@ -11,4 +11,4 @@ _Email:_
 Feel free to drop me an email at [mail@honey.glass](mailto:mail@honey.glass), and I'll do my best to respond as soon as possible.
 
 _Social Media:_
-Connect with me on social media as well. Find me on [Twitter](https://twitter.com/Bitcollage) or [LinkedIn](https://www.linkedin.com/in/serkan-sipahi-59b20081/).
+Connect with me on social media as well. Find me on [Twitter](https://twitter.com/Bitcollage) or [GitHub](https://github.com/SerkanSipahi).

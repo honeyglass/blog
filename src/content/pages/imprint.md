@@ -41,6 +41,10 @@ Unser Angebot enthält Links zu externen Webseiten Dritter, auf deren Inhalte wi
 
 Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht. Die Vervielfältigung, Bearbeitung, Verbreitung und jede Art der Verwertung außerhalb der Grenzen des Urheberrechtes bedürfen der schriftlichen Zustimmung des jeweiligen Autors bzw. Erstellers. Downloads und Kopien dieser Seite sind nur für den privaten, nicht kommerziellen Gebrauch gestattet. Soweit die Inhalte auf dieser Seite nicht vom Betreiber erstellt wurden, werden die Urheberrechte Dritter beachtet. Insbesondere werden Inhalte Dritter als solche gekennzeichnet. Sollten Sie trotzdem auf eine Urheberrechtsverletzung aufmerksam werden, bitten wir um einen entsprechenden Hinweis. Bei Bekanntwerden von Rechtsverletzungen werden wir derartige Inhalte umgehend entfernen.
 
+**Quellcode und Lizenz**
+
+Der Quellcode dieser Website ist unter [github.com/SerkanSipahi/honey.glass](https://github.com/SerkanSipahi/honey.glass) veröffentlicht und steht unter der [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html). Er basiert auf dem [dante-astro-theme](https://github.com/JustGoodUI/dante-astro-theme) von JustGoodUI, das ebenfalls unter der GPL-3.0 steht, und wird seit 2024 von Serkan Sipahi verändert. Die vorstehenden urheberrechtlichen Hinweise beziehen sich auf die Inhalte dieser Seiten, nicht auf den Quellcode.
+
 **Datenschutz**
 
 Die Nutzung unserer Webseite ist in der Regel ohne Angabe personenbezogener Daten möglich. Soweit auf unseren Seiten personenbezogene Daten (beispielsweise Name, Anschrift oder eMail-Adressen) erhoben werden, erfolgt dies, soweit möglich, stets auf freiwilliger Basis. Diese Daten werden ohne Ihre ausdrückliche Zustimmung nicht an Dritte weitergegeben.
