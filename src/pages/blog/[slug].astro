@@ -1,17 +1,17 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { type CollectionEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Button from '../../components/Button.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import PostPreview from '../../components/PostPreview.astro';
-import { sortItemsByDateDesc } from '../../utils/data-utils';
+import { getPublishedPosts } from '../../utils/data-utils';
 import { slugify } from '../../utils/common-utils';
 import BlogComments from '../../components/BlogComments.astro';
 
 export async function getStaticPaths() {
-    const posts = (await getCollection('blog')).sort(sortItemsByDateDesc);
+    const posts = await getPublishedPosts();
     const postCount = posts.length;
-    return posts.map((post, index) => ({
+    const paths = posts.map((post, index) => ({
         params: { slug: post.id },
         props: {
             post,
@@ -19,6 +19,8 @@ export async function getStaticPaths() {
             nextPost: index !== 0 ? posts[index - 1] : null
         }
     }));
+
+    return paths;
 }
 
 type Props = { post: CollectionEntry<'blog'>; prevPost: CollectionEntry<'blog'>; nextPost: CollectionEntry<'blog'> };

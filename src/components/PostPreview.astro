@@ -2,6 +2,7 @@
 import { type CollectionEntry } from 'astro:content';
 import ArrowRight from '../icons/ArrowRight.astro';
 import FormattedDate from './FormattedDate.astro';
+import { isDraft } from '../utils/data-utils';
 
 type Props = { post: CollectionEntry<'blog'>; class?: string; headingLevel?: 'h2' | 'h3' };
 
@@ -10,7 +11,17 @@ const { title, publishDate, updatedDate, excerpt } = post.data;
 const TitleTag = headingLevel;
 ---
 
-<a class:list={['flex justify-between items-start gap-8 group', className]} href={`/blog/${post.id}/`}>
+{/* Drafts only reach this component under `astro dev` (see getPublishedPosts()).
+    An outline, not a border: it is drawn outside the box and takes no layout
+    space, so the list keeps the exact geometry of the published site. */}
+<a
+    class:list={[
+        'flex justify-between items-start gap-8 group',
+        isDraft(post) && 'outline-1 outline-fuchsia-500 outline-offset-8 rounded-lg',
+        className
+    ]}
+    href={`/blog/${post.id}/`}
+>
     <div class="grow">
         <TitleTag
             class="text-2xl leading-tight font-serif font-medium group-hover:underline group-hover:decoration-dashed group-hover:underline-offset-4 group-hover:decoration-1 sm:text-2xl sm:leading-8"

@@ -14,14 +14,39 @@ const seoSchema = z.object({
     pageType: z.enum(['website', 'article']).default('website')
 });
 
+/*
+ * The blog collection reads `src/content/blog/` always and `src/drafts/` under
+ * `astro dev` only, so an article can be written there, seen in place, and
+ * published by moving the file. `astro build` never sees `src/drafts/`, so a
+ * draft cannot reach dist/, the sitemap, the tests or the deployed site. The
+ * ids stay the bare file names, so a move does not change the URL - which also
+ * means one file name must not exist in both directories at once.
+ * See getPublishedPosts()/isDraft() in src/utils/data-utils.ts.
+ */
+const blogFiles = '**/[^_]*.{md,mdx}';
+const blogSources = import.meta.env.DEV
+    ? [`content/blog/${blogFiles}`, `drafts/${blogFiles}`]
+    : [`content/blog/${blogFiles}`];
+
 const blog = defineCollection({
-    loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/blog' }),
+    loader: glob({
+        pattern: blogSources,
+        base: './src',
+        generateId: ({ entry }) =>
+            entry
+                .split('/')
+                .pop()!
+                .replace(/\.mdx?$/, '')
+    }),
     schema: z.object({
         title: z.string(),
         excerpt: z.string().optional(),
         publishDate: z.coerce.date(),
         updatedDate: z.coerce.date().optional(),
         isFeatured: z.boolean().default(false),
+        // Kept out of every listing and route, `astro dev` included - parks a
+        // draft in src/drafts/ without deleting it.
+        hidden: z.boolean().default(false),
         tags: z.array(z.string()).default([]),
         seo: seoSchema.optional()
     })
