@@ -80,18 +80,25 @@ function run(command, args, env) {
 /**
  * Starts `astro preview` and returns its URL plus how to shut it down.
  *
- * Astro 7 daemonizes the preview: the spawned process exits immediately while
- * the server keeps running, and only `astro preview stop` ends it - killing
- * the child does nothing. It also allows a single background preview per
- * project, so when one is already up we attach to it and leave it alone
- * instead of taking someone else's server away.
+ * The preview runs as a daemon, asked for explicitly with `--background`:
+ * the spawned process prints the URL and exits while the server keeps
+ * running, and only `astro preview stop` ends it. Without the flag Astro 7
+ * daemonizes only when it detects an AI agent environment and otherwise
+ * stays in the foreground, which left this function waiting for an exit
+ * that never came. Astro allows a single background preview per project,
+ * so when one is already up we attach to it and leave it alone instead of
+ * taking someone else's server away.
  */
 async function startPreview() {
     const output = await new Promise((resolve) => {
-        const child = spawn('npx', ['astro', 'preview', '--port', String(PREVIEW_PORT)], {
-            cwd: root,
-            stdio: ['ignore', 'pipe', 'pipe']
-        });
+        const child = spawn(
+            'npx',
+            ['astro', 'preview', '--background', '--port', String(PREVIEW_PORT)],
+            {
+                cwd: root,
+                stdio: ['ignore', 'pipe', 'pipe']
+            }
+        );
         let text = '';
         child.stdout.on('data', (d) => (text += d));
         child.stderr.on('data', (d) => (text += d));
