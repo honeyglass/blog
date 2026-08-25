@@ -23,6 +23,18 @@ status of each was checked against the repository on 2026-08-25.
 - [ ] Split `ci.yml` into separate test and deploy workflow files. Today the
       `content`, `test` and `deploy` jobs live in one file.
 
+### Test runtime as the blog grows
+
+Every article adds one route plus its new tags, and each route costs one
+aria test, two screenshots and one flow test per browser (roughly 5 to
+10 seconds locally, more on CI). Long articles weigh more than many
+short ones. Not needed today; pick up when the CI `test` job gets slow:
+
+- [ ] Shard Playwright across CI jobs (`--shard=1/2`, a matrix in
+      `ci.yml`), so the wall clock drops without touching the tests.
+- [ ] Run the visual project on pull requests only for routes whose
+      content changed, and the full set only on pushes to `main`.
+
 ### Testing infrastructure as an Astro integration
 
 - [ ] Extract the automated content/visual testing setup into a fully
