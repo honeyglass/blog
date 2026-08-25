@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
+import { publicRoutes, routeName } from './routes';
 
 /**
  * Visual regression tests: every public route is compared against a
@@ -20,30 +19,8 @@ import { test, expect } from '@playwright/test';
  *   UPDATE_FONTS_HAR=1 npx playwright test --project=visual --workers=1
  */
 
-const distDir = fileURLToPath(new URL('../dist', import.meta.url));
-
-function publicRoutes(): string[] {
-    let sitemapFiles: string[];
-    try {
-        sitemapFiles = readdirSync(distDir).filter((f) => /^sitemap-\d+\.xml$/.test(f));
-    } catch {
-        throw new Error('dist/ not found - run `pnpm run build` before the visual tests.');
-    }
-    const routes = sitemapFiles
-        .flatMap((file) => [
-            ...readFileSync(`${distDir}/${file}`, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)
-        ])
-        .map(([, loc]) => new URL(loc).pathname);
-    if (routes.length === 0) {
-        throw new Error(
-            'No routes found in dist/sitemap-*.xml - is the sitemap integration enabled?'
-        );
-    }
-    return [...new Set(routes)].sort();
-}
-
 for (const path of publicRoutes()) {
-    const name = path === '/' ? 'home' : path.replace(/^\/|\/$/g, '').replaceAll('/', '-');
+    const name = routeName(path);
     for (const theme of ['light', 'dark'] as const) {
         test(`visual ${theme}: ${path}`, async ({ page }) => {
             if (theme === 'dark') {
