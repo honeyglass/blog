@@ -5,9 +5,12 @@
     "packageManager": "pnpm@11.21.0",
     "scripts": {
         "astro": "astro",
-        "build": "astro build",
+        "build": "astro build && playwright test --project=content --update-snapshots=missing",
+        "build:only": "astro build",
         "dev": "astro dev",
         "lint-staged": "lint-staged",
+        "test:content": "playwright test --project=content --update-snapshots=none",
+        "test:content:update": "playwright test --project=content --update-snapshots=changed",
         "test:e2e": "pnpm run build && playwright test",
         "prepare": "husky",
         "preview": "astro preview",

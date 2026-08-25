@@ -19,6 +19,14 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     /* Retry on CI only */
     retries: process.env.CI ? 2 : 0,
+    /*
+     * Playwright defaults to 'missing', which silently writes a baseline for
+     * any snapshot that has none - on CI that would hide a page nobody ever
+     * reviewed behind a workspace that is thrown away afterwards. CI must only
+     * ever compare. The update-*-baselines workflows pass --update-snapshots
+     * explicitly, and the CLI flag wins over this.
+     */
+    updateSnapshots: process.env.CI ? 'none' : 'missing',
     /* Opt out of parallel tests on CI. */
     workers: process.env.CI ? 1 : undefined,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -27,6 +35,15 @@ export default defineConfig({
         toHaveScreenshot: {
             /* Tolerate sub-percent rendering noise; alert on real layout changes. */
             maxDiffPixelRatio: 0.02
+        },
+        toMatchAriaSnapshot: {
+            /*
+             * Keep the aria baselines in one readable folder instead of the
+             * default `<spec>-snapshots/`. No {projectName} on purpose: the
+             * accessibility tree is engine independent, so the content project
+             * and the browser flow tests share the same expectation files.
+             */
+            pathTemplate: '{testDir}/expect-contents/{arg}{ext}'
         }
     },
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
@@ -43,19 +60,30 @@ export default defineConfig({
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },
-            testIgnore: '**/visual.spec.ts'
+            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts']
         },
 
         {
             name: 'firefox',
             use: { ...devices['Desktop Firefox'] },
-            testIgnore: '**/visual.spec.ts'
+            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts']
         },
 
         {
             name: 'webkit',
             use: { ...devices['Desktop Safari'] },
-            testIgnore: '**/visual.spec.ts'
+            testIgnore: ['**/visual.spec.ts', '**/content.spec.ts']
+        },
+
+        /*
+         * The route sweep runs on a single engine so that a missing baseline is
+         * written exactly once - three parallel projects would race on the same
+         * file. The browser-specific flow tests still read those baselines.
+         */
+        {
+            name: 'content',
+            use: { ...devices['Desktop Chrome'] },
+            testMatch: '**/content.spec.ts'
         },
 
         /* Visual regression runs on a single engine to keep baselines stable */
