@@ -4,7 +4,87 @@ Open work, ideas and operational notes that do not belong in the README.
 Items were moved here from the README's former `### Todo` section; the
 status of each was checked against the repository on 2026-08-25.
 
+## Documentation
+
+- [Agent Factory — concept, technical paper and interactive slides](/Users/ssipahi/docs/agent-factory/README.md)
+
 ## Open
+
+### Deployment skill `/astro:deploy` (highest priority)
+
+The README describes a fixed order of steps to get a change from the working
+tree onto honey.glass; today every step is typed by hand and the order is easy
+to get wrong (a push before the darwin baselines are committed, a forgotten
+linux update, a pull that never happens). Goal: one skill that runs the whole
+cycle. Built 2026-08-30 (`~/.claude/plugins/astro`), first live run pending.
+
+- [x] Build `/astro:deploy` as a plugin under `~/.claude/plugins/astro`
+      (`skills/deploy/SKILL.md`). It reuses `/git:commit` for the commit part
+      exactly the way `/nx:migrate` does (messages generated, shown in a dialog,
+      accepted, then committed autonomously) and adds only what is Astro- and
+      honey.glass-specific. `/git:commit` exists since 2026-08-30 (four live
+      runs, see `~/.claude/plugins/git/skills/commit/references/sessions.md`);
+      the `/nx:migrate` switch to it is tracked in `~/TODO.md` ("Git plugin")
+      and is not a prerequisite. First version of `/astro:deploy` written
+      2026-08-30 (`~/.claude/plugins/astro/skills/deploy/`), not yet run.
+- [x] Order of the cycle, taken from the README (Testing, "Updating the
+      baselines, step by step", Continuous integration, Deployment) — spec'd in
+      `skills/deploy/references/cycle.md` (done 2026-08-30):
+      1. `pnpm run test:all` — build, then all Playwright projects. Red tests
+         that show a change the user made: accept the darwin baselines
+         (`test:content:update`, `test:visual:update`, or `y` in the prompt of
+         `scripts/test.mjs`). Red tests the user did not expect: STOP, it is
+         a regression.
+      2. Commit via `/git:commit`; changed baselines go into the same commit as
+         the change that caused them, so the parity guard turns green.
+         Never commit `.claude/`, `nvim.log` or `src/drafts/e2e-*`.
+      3. Push, then watch the `ci.yml` run (`gh run list`, `gh run view
+         <id> --json status,conclusion,jobs`). A red `content`/`test` job on
+         exactly the routes whose darwin baselines were updated is expected
+         and is the cue for step 4; any other red job: fix, commit, push
+         again, and wait for the current run before the next push.
+      4. `gh workflow run update-visual-baselines.yml --ref main` (and
+         `update-content-baselines.yml` when aria baselines changed). Wait
+         for the run, open the `chore/update-*-baselines` pull request, check
+         that it only shows the routes that were meant to change, merge it
+         (`gh pr merge <n> --merge --delete-branch`). No pull request means
+         the linux half did not change; nothing to do.
+      5. `git pull --ff-only`, then `pnpm run test:all` once more: both halves
+         describe the same site and `main` is green. The `deploy` job of that
+         push has already put the site on Cloudflare Pages.
+- [x] Sessions to analyse for the exact commands, the dialogs and the mistakes
+      that were made along the way (transcripts in
+      `~/.claude/projects/-Users-ssipahi-Projects-Private-honey-glass/`) —
+      both recorded in `skills/deploy/references/runs.md` (done 2026-08-30):
+      - `a416b28f-1902-4174-8c40-7dee51fcacc3` (2026-08-25): the complete
+        cycle end to end — commit split into 10–12 commits following the
+        `/nx:migrate` style, `test:all`, push, CI watched and reacted to,
+        "Update visual baselines" triggered, PR #132 merged, pulled back, and
+        the README section "Updating the baselines, step by step" written
+        from it.
+      - `82345861-fdb7-4a30-8c54-59630391c50b` (2026-08-20): Astro v7
+        upgrade; the `update-*-baselines` workflows and the "no PR when
+        nothing changed" behaviour were designed here.
+- [ ] Evaluate every `/astro:deploy` run the way `/nx:migrate:optimize` evaluates
+      a `/nx:migrate` run: the skill spec is the reference, the transcript is
+      the evidence, every deviation is a finding, and the findings are recorded
+      so the skill can be improved over time. `/nx:migrate:optimize` is going to
+      become a skill of its own, independent of nx (tracked in `~/TODO.md`,
+      "Git plugin"); `/astro:deploy` should plug into that generic evaluator
+      (something like `/astro:deploy:optimize --session=<id>`) instead of
+      growing its own. Start collecting now: the two sessions above are the
+      first data points, and every deploy run from here on adds one. Record
+      findings under `~/.claude/plugins/astro/skills/deploy/references/` so the
+      deployment process is optimised from real runs, not from guesses.
+- [x] Decision (2026-08-30): `/git:commit` stays a soft dependency of
+      `/astro:deploy` — installed: called as before; missing: STOP before the
+      push with "commit yourself (baselines belong to the causing commit),
+      then re-run". Conversational orchestration ("commit …" → `/git:commit`,
+      "deploy" → `/astro:deploy`) lives in `CLAUDE.md` (Releases section); the
+      plugin README names `/git:commit` as the recommended companion.
+- [ ] Once the skill exists, shorten the manual walkthrough in the README to
+      "run `/astro:deploy`" and keep the step-by-step text as the explanation
+      of what the skill does.
 
 ### Git workflow
 
@@ -12,11 +92,8 @@ status of each was checked against the repository on 2026-08-25.
       only runs `lint-staged`; a fast candidate is `pnpm run test:content`.
 - [ ] Disable direct pushes to `main` (branch protection or a ruleset).
       https://dev.to/pixiebrix/disable-a-direct-push-to-github-main-branch-8c2
-- [ ] Auto-merge Dependabot pull requests once the required checks pass.
-      Depends on the item above: without required checks there is nothing for
-      auto-merge to wait for. Makes sense only because the e2e suite already
-      gates every PR.
-      https://dev.to/slashgear_/how-to-automatically-merge-dependabot-pull-requests-with-github-actions--30pe
+- [ ] Auto-merge Dependabot pull requests: tracked as a rule for all repos in
+      `~/TODO.md`. Depends on the item above.
 
 ### GitHub Actions
 
@@ -34,6 +111,10 @@ short ones. Not needed today; pick up when the CI `test` job gets slow:
       `ci.yml`), so the wall clock drops without touching the tests.
 - [ ] Run the visual project on pull requests only for routes whose
       content changed, and the full set only on pushes to `main`.
+      That mean only check the visual and content for that article(s).
+      But if the package.json are the html structure around the article,
+      then the visual and content tests for all routes must run. Once this
+      feature is implemented, please also update the README.md
 
 ### Testing infrastructure as an Astro integration
 
@@ -45,6 +126,12 @@ short ones. Not needed today; pick up when the CI `test` job gets slow:
       (`scripts/watch-tests.mjs`), the Playwright config, and the GitHub
       Actions workflows (`ci.yml`, `update-content-baselines.yml`,
       `update-visual-baselines.yml`).
+- [ ] When the integration is done, add it as the first project under
+      `src/content/projects/`. Projects is the theme's portfolio section: one
+      card per project with title, description and image, listed at
+      `/projects/`. It is unused today (only the empty `project-1.md` from the
+      theme) and is kept for exactly this. Then enable the `Projects` link in
+      `site-config.ts` and update the baselines.
 
 ### Theming
 
@@ -52,6 +139,21 @@ short ones. Not needed today; pick up when the CI `test` job gets slow:
       with a fadeIn/fadeOut transition. The image itself must not change; only
       its appearance should blend into the surrounding colours. In dark mode the
       images already fit, in light mode they stand out too strongly.
+
+### Term explanations in articles
+
+Articles use terms that not every reader knows (for example "State-Machines"
+in `src/drafts/code-is-cheap-engineering-is-not.mdx`). Two steps:
+
+- [ ] Short term: link such terms to Wikipedia inline
+      (e.g. `[state machines](https://en.wikipedia.org/wiki/Finite-state_machine)`).
+- [ ] Long term: an Astro component (e.g. `<Term>` for MDX) that opens a
+      native overlay with a short, plain-language explanation plus the
+      Wikipedia link. Use the new platform primitives instead of JS modal
+      libraries: `<dialog>` / Popover API (`popover`, `popovertarget`),
+      anchor positioning (`anchor-name`, `position-anchor`) and
+      `@starting-style` for the fade-in. Progressive enhancement: without the
+      overlay the term still renders as a plain link.
 
 ### Blog posts
 
