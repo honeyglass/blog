@@ -22,11 +22,11 @@ Sometime around June this year, after almost two decades in software engineering
 
 ***I am currently working on a separate article about that experience, where I will go into more detail about what went wrong and what I learned from my own attempt at vibe coding. Going into all of that here would go beyond the scope of this article.***
 
-[Mario Zechner](https://x.com/emadgnia/status/2086359857448288729) shared this excellent article on X: From Senko: ***[“Code was never the hard part” is an insult to all programmers](https://blog.senko.net/code-was-never-the-hard-part-is-an-insult-to-all-programmers).*** After reading it, I also came across this reply on com:
+[Mario Zechner](https://x.com/badlogicgames) shared this excellent article from Senko on X: ***[“Code was never the hard part” is an insult to all programmers](https://blog.senko.net/code-was-never-the-hard-part-is-an-insult-to-all-programmers).*** After reading it, I also came across this reply on X:
 
 > [**Code was never the hard part:**](https://blog.senko.net/code-was-never-the-hard-part-is-an-insult-to-all-programmers) was always true for senior engineers and always false for the industry that hired juniors to write boilerplate for a decade. AI didn’t insult programmers, it just made that gap impossible to hide anymore.
 
-I think both the article and this reply highlight important parts of the same discussion, but I would take the conclusion in a slightly different direction. Senko's answer goes more horizontally: learn more about user experience, customers, product, business and understand everything around the code that is needed to actually deliver useful software. I completely agree with that.
+I think both the article and this reply highlight important parts of the same discussion, but I would take the conclusion in a slightly different direction. Senko's answer goes more horizontally: learn more about user experience, customers, product, business and understand everything around the code that is needed to deliver useful software. I completely agree with that.
 
 My own perspective goes more vertically, one level up in engineering. As AI takes over more of the implementation work, I think developers need to move from writing the code to designing and orchestrating the systems it lives in, and defining the rules and constraints AI has to work within.
 
@@ -34,28 +34,26 @@ I do not think these directions compete with each other. We probably need both. 
 
 ## The Fundamentals Still Matter
 
-None of this means programming was easy before. Turning requirements into good, working software required a huge amount of time and skill. Architects, tech leads, and Senior / Principle engineers already designed systems, made technical decisions, chose patterns and tools, and set the direction. AI does not remove that work. If anything, it makes it even more important. What changes is that much more of the implementation underneath can now be generated automatically.
+None of this means programming was easy before. Turning requirements into good, working software required a huge amount of time and skill. Architects, tech leads, and Senior / Principal engineers already designed systems, made technical decisions, chose patterns and tools, and set the direction. AI does not remove that work. If anything, it makes it even more important. What changes is that much more of the implementation underneath can now be generated automatically.
 
-Developers are moving one level up. We increasingly act as system designers, leads, reviewers, and orchestrators while AI handles more of the implementation. But generating code and knowing how to build software are still not the same thing. Engineers learned much more than writing code: solving hard problems, making technical decisions, managing trade-offs, debugging complex systems, and keeping software maintainable over time. AI is now compressing that part dramatically. 
-
-AI makes this much more visible today. Generating code and knowing how to build software are simply not the same thing. People who have spent decades in software engineering did not just spend that time learning how to write code. They also learned how to solve hard problems and understand complex systems. This taught them how to choose the right approach, deal with technical challenges, make good decisions, and build software that stays maintainable over time.
+Developers are moving one level up. We increasingly act as system designers, leads, reviewers, and orchestrators while AI handles more of the implementation. But generating code and knowing how to build software are still not the same thing. People who have spent decades in software engineering did not just spend that time learning how to write code. They learned how to solve hard problems and understand complex systems: choosing the right approach, making technical decisions, managing trade-offs, debugging, and keeping software maintainable over time. AI is now compressing the implementation part dramatically — and making that difference much more visible.
 
 Concurrency and parallelism are good examples because they are related, but they are not the same thing. As Rob Pike put it, “Concurrency is not parallelism.” And in the age of AI, you may not even be the one who decides to use one of them. An agent might suggest it as part of its plan. 
 
-But that makes understanding the concepts even more important. If you see something like this in a plan, you should be able to question it, understand why it is being proposed, learn what it actually means if you do not know it yet, and decide whether it makes sense instead of blindly accepting it. The same applies to many other concepts. The AI community often creates new jargon for ideas that have already existed in software engineering for years. I will come back to this in the next chapter and will give some examples.
+But that makes understanding the concepts even more important. If you see something like this in a plan, you should be able to question it, understand why it is being proposed, learn what it means if you do not know it yet, and decide whether it makes sense instead of blindly accepting it. The same applies to many other concepts. The AI community often creates new jargon for ideas that have already existed in software engineering for years — Graph-Engineering, Loop-Engineering, or Harness-Engineering, for example. More on those below.
 
 
-***I really like seeing people still learn the fundamentals, in the age of AI, and actually trying to understand them instead of simply skipping them. I think that is exactly the right way to go.***
+***I like seeing people still learn the fundamentals, in the age of AI, and trying to understand them instead of skipping them. I think that is exactly the right way to go.***
 
 ## The Developer Role Is Changing
 
-Our job is becoming more about designing the system. A lot of what AI makes easier today is repetitive work many experienced engineers did not enjoy doing anyway. That is a good thing. More verification will probably move towards tests, automated checks, and better tooling, while metrics and observability help us understand what is actually happening and improve these systems over time.
+Our job is becoming more about designing the system. A lot of what AI makes easier today is repetitive work many experienced engineers did not enjoy doing anyway. That is a good thing. More verification will probably move towards tests, automated checks, and better tooling, while metrics and observability help us understand what is happening and improve these systems over time.
 
 But understanding still matters. We need to know what these signals tell us and judge them against the rules and expectations we have defined. We still need to understand what is being generated and whether it makes sense, but at a different level and with much less manual checking of the code itself.
 
 The industry needs to move away from the idea that cheap code means software engineering has become easy. More of the repetitive work around writing and verifying code can be automated, and we will probably develop new standards around this over time. Eventually, we may mainly define the contracts and structure, while the LLM handles most of the implementation.
 
-Even before AI, I worked this way a lot. In TypeScript, I designed systems and products around types, interfaces, and signatures, then programmed against those contracts and had junior developers do the same. We also wrote some tests up front, so we already knew, roughly, in which direction the code has to go. That was a big help, and it worked incredibly well. 
+Even before AI, I worked this way a lot. In TypeScript, I designed systems and products around types, interfaces, and signatures, then programmed against those contracts and had junior developers do the same. We also wrote some tests up front, so we already knew, roughly, in which direction the code had to go. That was a big help, and it worked incredibly well. 
 
 You can think of these signatures as nodes and connect them through clear edges to build the system. It is basically classic contract-first design, only that today agents can take over much of the implementation behind those contracts.
 
@@ -63,37 +61,37 @@ You can think of these signatures as nodes and connect them through clear edges 
 
 ***Without that mindset of learning, even old software engineering concepts can suddenly feel new just because they now appear in the context of agents and AI systems.***
 
-And again, if you have never taken the hard path of learning how software is actually built, or are still trying to avoid it, you risk becoming just another Developer with a skill set that is increasingly common. Take the hard path, learn the difficult things, and give yourself a reason to stand out. 
+And again, if you have never taken the hard path of learning how software is built, or are still trying to avoid it, you risk becoming just another developer with a skill set that is increasingly common. Take the hard path, learn the difficult things, and give yourself a reason to stand out. 
 
-Many of the newer terms are good examples of this. Graph-Engineering is basically State-Machines or Workflows, Loop-Engineering is loops, retries, and control flow, and Harness-Engineering is the execution layer around agents with tools, checks, evals, and context. These are not completely new concepts. They are just being used in a new context and with a different mindset.
+Many of the newer terms are good examples of this. Graph-Engineering is basically State-Machines or Workflows, Loop-Engineering is loops, retries, and control flow, and Harness-Engineering is the execution layer around agents with tools, checks, evals, and context. These are not completely new concepts. They are being used in a new context and with a different mindset.
 
 Much of this is software engineering we have been doing for years, now applied in the context of agents. If you kept learning along the way, stayed curious, and did not spend your whole career holding on to just one language, framework, or way of building software, many of these ideas will already feel familiar. In the end, a lot of this comes down to mindset and the willingness to keep learning.
 
-Overall, I think AI is not just an accelerator. It also gives us the chance to build and experiment with things that often did not happen before because they took too much time, cost too much, or people simply did not want to take the risk. And yes, this also means we can produce much more code.
+Overall, I think AI is not just an accelerator. It also gives us the chance to build and experiment with things that often did not happen before because they took too much time, cost too much, or people did not want to take the risk. And yes, this also means we can produce much more code.
 
 ## Where Do the Next Senior Engineers Come From?
 
-I also think an LLM can be an excellent learning buddy. You can ask questions, explore concepts, and get feedback almost immediately. But building things from scratch still matters. Struggling with something, breaking it, and fixing it yourself is still one of the best ways to really understand how it works.
+I also think an LLM can be an excellent learning buddy. You can ask questions, explore concepts, and get feedback almost immediately. But building things from scratch still matters. Struggling with something, breaking it, and fixing it yourself is still one of the best ways to understand how it works.
 
-AI has made it much easier for juniors, non-developers, or really anyone to get a prototype running quickly, or even build a small, fully working application. And that is a great thing. We can turn ideas into something real much faster and experiment with things that might never have been built before.
+AI has made it much easier for juniors, non-developers, or anyone to get a prototype running quickly, or even build a small, fully working application. And that is a great thing. We can turn ideas into something real much faster and experiment with things that might never have been built before.
 
 The problems usually start when that prototype needs to become a larger product, support more users and use cases, or stay maintainable over time. That is where deeper engineering experience becomes much more important. Experienced engineers often need to step in, stabilize the system, make the right architectural decisions, and properly engineer what was initially built very quickly.
 
 ***This also raises an important question: if juniors write less boilerplate themselves, where will the next generation of senior engineers come from? I do not think the answer is that juniors stop learning.***
 
-The way they learn will probably change. Instead of learning mainly by writing everything from scratch, they can learn by reviewing AI-generated code, questioning decisions, changing things, debugging failures, experimenting, and understanding why something works or does not work. They should still build things themselves and make mistakes, but AI may actually expose them to more problems and more iterations in a shorter amount of time.
+The way they learn will probably change. Instead of learning mainly by writing everything from scratch, they can learn by reviewing AI-generated code, questioning decisions, changing things, debugging failures, experimenting, and understanding why something works or does not work. They should still build things themselves and make mistakes, but AI may expose them to more problems and more iterations in a shorter amount of time.
 
 I see the difference every day. Give an experienced developer a solid codebase, a clear understanding of the project and product, well-thought-out skills and rules, and the ability to use AI effectively, and the improvement in both quality and productivity can be huge.
 
 Unfortunately, I also see the opposite. The same tools on a weak foundation, without enough experience or the right guidance, can quickly create more problems than they solve. And this does not only affect juniors. Many senior developers are still struggling to adapt their experience and way of thinking to this new way of working. 
 
-Lack of time, room to experiment, training, and the wrong incentives can all play a role. And not everyone needs to become an AI power user either. It depends on the role and what you actually need AI for. If you are interested in that topic, this is worth reading: "[AI Adoption Is a Myth](https://www.varickagents.com/blog/ai-adoption-is-a-myth)". For some, this could ends in resignation. They stop trying to adapt at all.
+Lack of time, room to experiment, training, and the wrong incentives can all play a role. And not everyone needs to become an AI power user either. It depends on the role and what you need AI for. If you are interested in that topic, this is worth reading: "[AI Adoption Is a Myth](https://www.varickagents.com/blog/ai-adoption-is-a-myth)". For some, this could end in resignation. They stop trying to adapt at all.
 
 ## Why Pushing the Limits Matters 
 
-Looking back at the vibe-coding failure I opened with, I learned a lot from it. Pushing the limits and experimenting is a good thing because that is often where the most useful lessons come from. Experimenting is valuable, especially when you fails a lot, because exactly those failures build the expert knowledge you will need later. The important part is knowing what you are doing, recognizing when you have gone too far, and knowing when to step back.
+Looking back at the vibe-coding failure I opened with, I learned a lot from it. Pushing the limits and experimenting is a good thing because that is often where the most useful lessons come from. Experimenting is valuable, especially when you fail a lot, because exactly those failures build the expert knowledge you will need later. The important part is knowing what you are doing, recognizing when you have gone too far, and knowing when to step back.
 
-These are examples of things I run into almost every day. I experiment a lot, and I read a lot about AI and the ecosystem around it. Yes, I mean actually reading it. I do not want AI to summarize for me because that is where part of the fun stops for me. What I often do instead is use AI to help me understand the important 20 percent of a large topic, a library, or a scientific paper on arxiv.org. That usually gives me a good understanding to work through.
+I experiment a lot, and I read a lot about AI and the ecosystem around it. Yes, I mean actually reading it. I do not want AI to summarize for me because that is where part of the fun stops for me. What I often do instead is use AI to help me understand the important 20 percent of a large topic, a library, or a scientific paper on arxiv.org. That usually gives me a good understanding to work through.
 
 There is another part of this that I think is becoming increasingly important. As engineers we should be careful not to delegate all of our thinking and reasoning to the LLM. If AI does all the exploration, reasoning, reading, and decision-making for us, we also have to ask ourselves how we keep our own skills sharp. 
 
@@ -110,11 +108,10 @@ I am curious how others see this transition. How is your role changing, what are
 - Generating code is becoming cheap. Good engineering is not.
 - Programming was never easy, and AI should not make us forget that.
 - AI moves more of the work to a higher level: system design, architecture, judgment, verification, and orchestration.
-- Fundamentals still matter: algorithms, data structures, concurrency, parallelism, debugging, tradeoffs, and maintainability.
-- Using ChatGPT, Claude Code, or Codex is not the same as really understanding how to work with AI.
+- Fundamentals still matter: concurrency, parallelism, debugging, tradeoffs, and maintainability.
+- Using ChatGPT, Claude Code, or Codex is not the same as understanding how to work with AI.
 - Many “new” ideas like Graph-Engineering, Loop-Engineering, and Harness-Engineering are familiar software engineering concepts in a new agent context.
 - Experiment, push the limits, and learn from failures, but know when to step back.
-- Do not let impressive one-shot demos define your view of what real software engineering looks like.
 - The tools will keep changing. The willingness to learn, adapt, and understand the hard parts is what makes the difference.
 
 Thanks to [Mario Zechner](https://x.com/badlogicgames) ([@badlogicgames](https://x.com/badlogicgames)), who originally shared Senko's article and led me down this rabbit hole; to [Emad Ghorbaninia](https://x.com/emadgnia) ([@emadgnia](https://x.com/emadgnia)), whose reply got me thinking about the topic from another angle. A special mention goes to [Robert C. Martin](https://x.com/unclebobmartin) (Author of Clean Code) ([@unclebobmartin](https://x.com/unclebobmartin)). After more than five decades in software engineering, I find it especially interesting to see how deeply he is engaging with AI, experimenting with it, and thinking about what it means for building software.
