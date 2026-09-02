@@ -1,8 +1,8 @@
 ---
 title: 'Generating Code Is Cheap, Engineering Is Not'
 excerpt: 'Generating code has become cheap. Building good software has not. AI takes over more of the implementation, which means developers move one level up and need a deeper understanding of the systems they design and the AI they guide.'
-publishDate: 'August 24 2026'
-updatedDate: 'August 24 2026'
+publishDate: '2 September 2026'
+updatedDate: '2 September 2026'
 tags:
   - ai
   - software-engineering
@@ -18,17 +18,23 @@ seo:
 
 ![Neutron Star](/neutron-star.jpg)
 
-Sometime around June this year, I got too careless. After almost two decades in software engineering and several years of working with LLMs, I thought I could just vibe-code my way into building something great. I failed pretty badly. That phase was short, but it was a useful reminder. AI can make writing code dramatically easier, but it does not replace the fundamentals of building good software. 
+Sometime around in the middle this year, I got too careless. I have worked in software engineering for almost two decades. I have also worked with LLMs for several years. Still, I thought I could just vibe-code my way into building something great.
 
-***I am currently working on a separate article about that experience. There I will go into more detail about what went wrong and what I learned from my own attempt at vibe coding.***
+I wanted to build a skill that turns a codebase into a predictable draw.io architecture diagram. The agent would read the codebase and show me a quick ASCII Diagram preview in the terminal. Once I approved it, the skill would generate the real draw.io file. Deterministic checks should keep the result stable.
 
-[Mario Zechner](https://x.com/badlogicgames) shared this excellent article from Senko on X: ***[“Code was never the hard part” is an insult to all programmers](https://blog.senko.net/code-was-never-the-hard-part-is-an-insult-to-all-programmers).*** After reading it, I also came across this reply on X:
+I solved many problems along the way. Node placement was perfect, in the ASCII preview as well as in draw.io, even with horizontally and vertically mode. The checks kept the output stable. Both views failed at the same point: routing the edges.
+
+I spent days building my own routing rules before I asked the obvious question: had someone already solved this? They had, years ago. The [Eclipse Layout Kernel](https://eclipse.dev/elk/) (ELK) exists for exactly this problem. Mermaid offers it as a layout, and draw.io now offers it as a layout option in its menu. Today my skill hands the routing to the draw.io CLI, and the edges come out right.
+
+The second lesson was smaller but hit harder. I had never used the right domain language. I talked about shapes, connectors, routes, and waypoints. I never said the high level terms nodes and edges. But nodes and edges is the vocabulary every layout engine is written in.
+
+I lost several days. Still, it was a useful reminder. AI can make writing code much easier. But it does not replace the fundamentals of good software engineering. None of this was the Agent fault. I had skipped the engineering. That is the trap when something new arrives: we get so focused in a new technology that we forget the skills we already have. The technology is new. How we build good software is not.
+
+My failure had nothing to do with the code itself. Around the same idea, a debate was running on X. [Mario Zechner](https://x.com/badlogicgames) shared an article by Senko: ***[“Code was never the hard part” is an insult to all programmers](https://blog.senko.net/code-was-never-the-hard-part-is-an-insult-to-all-programmers).*** Senko's conclusion goes horizontally. Learn more about user experience, customers, product, and business. Understand everything around the code that is needed to deliver useful software. I agree with that. [Emad Ghorbaninia](https://x.com/emadgnia) put the other half more sharply in a reply:
 
 > [**Code was never the hard part:**](https://blog.senko.net/code-was-never-the-hard-part-is-an-insult-to-all-programmers) was always true for senior engineers and always false for the industry that hired juniors to write boilerplate for a decade. AI didn’t insult programmers, it just made that gap impossible to hide anymore.
 
-I think both the article and this reply highlight important parts of the same discussion. But I would take the conclusion in a slightly different direction. Senko's answer goes more horizontally: learn more about user experience, customers, product, and business. Understand everything around the code that is needed to deliver useful software. I completely agree with that.
-
-My own perspective goes more vertically, one level up in engineering. As AI takes over more of the implementation work, I think developers need to move from writing the code to designing and orchestrating the systems it lives in. And we need to define the rules and constraints AI has to work within.
+Both are right about the diagnosis: the typing was never the whole job. But I would take the conclusion in a different direction. My own perspective goes vertically, one level up in engineering. As AI takes over more of the implementation work, I think developers need to move from writing the code to designing and orchestrating the systems it lives in. And we need to define the rules and constraints AI has to work within.
 
 I do not think these directions compete with each other. We probably need both. We need engineers who understand more of the world around the software. At the same time, they need to get better at designing and controlling the systems that build it.
 
@@ -92,7 +98,7 @@ Lack of time, room to experiment, training, and the wrong incentives can all pla
 
 ## Why Pushing the Limits Matters 
 
-Looking back at the vibe-coding failure I opened with, I learned a lot from it. Pushing the limits and experimenting is a good thing. That is often where the most useful lessons come from. Experimenting is valuable, especially when you fail a lot. Exactly those failures build the expert knowledge you will need later. What matters is knowing what you are doing, recognizing when you have gone too far, and stepping back then.
+Looking back at the vibe-coding failure I opened with, I learned a lot from it. The last lesson came late. I found [Archify](https://github.com/tt-a1i/archify), an agent skill that solves the whole problem I had been fighting: the agent produces a typed JSON description of the architecture, and Archify compiles it deterministically into a diagram, with validation checks built in. It is the design I had sketched, finished by someone else. Finding the right library is harder than it sounds, and checking whether it already exists is part of the engineering. Pushing the limits and experimenting is a good thing. That is often where the most useful lessons come from. Experimenting is valuable, especially when you fail a lot. Exactly those failures build the expert knowledge you will need later. What matters is knowing what you are doing, recognizing when you have gone too far, and stepping back then.
 
 I experiment a lot, and I read a lot about AI and the ecosystem around it. Yes, I mean reading it myself. I do not want AI to summarize for me because that is where part of the fun stops for me. Instead, I often use AI to help me understand the important 20 percent of a large topic, a library, or a scientific paper on arxiv.org. That usually gives me a good understanding to work through.
 
