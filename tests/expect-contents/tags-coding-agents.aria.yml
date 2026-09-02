@@ -1,0 +1,36 @@
+- navigation:
+  - list:
+    - listitem:
+      - link "Home":
+        - /url: /
+    - listitem:
+      - link "Blog":
+        - /url: /blog
+    - listitem:
+      - link "Tags":
+        - /url: /tags
+  - button "Change color scheme":
+    - img
+- main:
+  - heading "Posts Tagged \"coding-agents\"" [level=1]
+  - link /Generating Code Is Cheap, Engineering Is Not September 1, \d+ \(Updated on September 2, \d+ \) Generating code has become cheap\. Building good software has not\. AI takes over more of the implementation, and engineers move one level higher\. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business\. Read Post/:
+    - /url: /blog/code-is-cheap-engineering-is-not/
+    - heading "Generating Code Is Cheap, Engineering Is Not" [level=2]
+    - time: /September 1, \d+/
+    - text: (Updated on
+    - time: /September 2, \d+/
+    - text: ) Generating code has become cheap. Building good software has not. AI takes over more of the implementation, and engineers move one level higher. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business. Read Post
+    - img
+  - navigation "Pagination": Page 1 of 1
+- contentinfo:
+  - link "Contact":
+    - /url: /contact
+  - link "Imprint":
+    - /url: /imprint
+  - link "Privacy":
+    - /url: /privacy
+  - link "Twitter":
+    - /url: https://twitter.com/Bitcollage
+  - link "Github":
+    - /url: https://github.com/SerkanSipahi
+  - paragraph: /© \d+ honey\.glass\. All rights reserved\./
