@@ -15,6 +15,29 @@ const seoSchema = z.object({
 });
 
 /*
+ * The dates of a post name a calendar day, never a time and never a zone.
+ * `z.coerce.date()` would hand that string to `new Date()`, which reads it in
+ * the timezone of the machine that runs the build: `2 September 2026` becomes
+ * midnight in Berlin on a Mac and midnight in UTC on a CI runner, two instants
+ * a day apart. Pagination then serialises the value down to its UTC day, and
+ * the same page renders `September 1` locally and `September 2` on CI. The
+ * aria baselines are shared by both platforms, so that difference cannot be
+ * recorded, it can only be removed: a day string is pinned to UTC midnight
+ * here, and FormattedDate.astro formats it in UTC.
+ */
+const calendarDate = z.preprocess((value) => {
+    if (typeof value !== 'string') return value;
+    const text = value.trim();
+    const parsed = new Date(text);
+    if (Number.isNaN(parsed.getTime())) return value;
+    // A string that carries a time is an instant and keeps it. `2026-09-02` is
+    // already read as UTC midnight. Everything else names a day in local time,
+    // so take that day and rebuild it in UTC.
+    if (/[T:]/.test(text) || /^\d{4}-\d{2}-\d{2}$/.test(text)) return parsed;
+    return new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+}, z.date());
+
+/*
  * The blog collection reads `src/content/blog/` always and `src/drafts/` under
  * `astro dev` only, so an article can be written there, seen in place, and
  * published by moving the file. `astro build` never sees `src/drafts/`, so a
@@ -41,8 +64,8 @@ const blog = defineCollection({
     schema: z.object({
         title: z.string(),
         excerpt: z.string().optional(),
-        publishDate: z.coerce.date(),
-        updatedDate: z.coerce.date().optional(),
+        publishDate: calendarDate,
+        updatedDate: calendarDate.optional(),
         isFeatured: z.boolean().default(false),
         // Kept out of every listing and route, `astro dev` included - parks a
         // draft in src/drafts/ without deleting it.
