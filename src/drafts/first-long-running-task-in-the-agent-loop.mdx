@@ -17,7 +17,25 @@ seo:
 
 I wanted to try the next step of what I already do regularly during my lunch breaks: give Claude a bigger package of work and let it run for a long time with almost no interaction from me. This time I wanted it to keep working through the whole weekend. That part did not work out. The task itself went well. I went through the code for structure, tests and comments and took a closer look at the important parts. The code is great. What failed was running fully on its own.
 
+![Phase 1 tests grew 73% and docs 36% on a library that already had plenty of both](/phase1-tests.png)
+
+I am happy with the result. What stands out is how much the tests and docs grew. The library already had more tests than code, and its tests still grew by 73%. The docs grew by 36%, although the features stayed the same. Whether all of that was needed is an open question.
+
+I had a feeling about this before. During lunch breaks I let sessions work on their own for half an hour to an hour, and the tests seemed to grow faster than they should. I never looked closely enough to judge the code. After this long run I analyzed how everything grew, and it stood out clearly. 
+
+Eight months ago I built this library (with Claude) in a controlled way, with a close eye on the API, the internals and the tests. A run of many hours without me watching lacks exactly that control, and the tests get out of hand. I want to solve that, and I already have ideas. Others have noticed it too, and on X the discussion got heated.
+
+> [**Ansh Nanda**](https://x.com/anshnanda/status/2101627891721371971): NEVER write unit tests after you write code. Highly prefer E2E tests as the sole testing mechanism.
+
+That goes far. Moving everything to end-to-end tests does not feel right to me. Unit tests have their place. They are usually much faster and more precise. They can also cover many parts at once, as integration tests, and that alone can cut the number of tests. Which way works best is something I still have to find out.
+
+The library's code grew by about half, although the features barely changed. Most of it came from straightening things out. I will try to slim down the library's internals again. What matters most stayed clean: the public API is exactly as I designed it. From what I read and from my own experience, well-designed APIs that work well together make the agents work easier when they use them, and the results get better. I cannot back that with data yet.
+
+## Seven hours, two hard interruptions
+
 On Friday at 17:30 after work I gave it a bigger migration task in a brownfield project. Up to 8 and some could star agents ran in parallel, and some has started sub-agents. More was not possible on my MacBook. One coordinator managed everything but was not allowed to write code. It could only plan, distribute work, start and stop agents, and give instructions.
+
+![Timeline of phase 1 from Friday 17:30 to Saturday 03:30: a crash at 21:30, a token limit pause from 23:30 to 02:30, about 7 hours of work](/run-timeline.png)
 
 Around 21:30 my MacBook crashed anyway, because memory and CPU gave up. Luckily [cmux](https://github.com/manaflow-ai/cmux) (a tmux-like terminal multiplexer) restored the sessions and workers, and the run continued.
 
@@ -31,7 +49,7 @@ Along the way I hit problems I knew about before, but never connected to long-ru
 
 Claude's default auto-compacting loses a lot of knowledge every time it runs. After compacting, an agent with an unfinished task does not continue on its own. The coordinator has to ask it to go on, and you have to teach the coordinator that.
 
-It has become a habit of mine: when a problem shows up, I think of a solution and build it. From the lessons of that Friday I built a Claude-Mod plugin for both, the lost knowledge and the stalled agent, and called it **/compactor** (open source soon). 
+It has become a habit of mine: when a problem shows up, I think of a solution and build it. From the lessons of that Friday I built a Claude-Mod plugin for both, the lost knowledge and the stalled agent, and called it **/compactor**. 
 
 > **Claude Code mod:** a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are very low level and already reach much of Claude Code, with more in every release.
 
@@ -45,15 +63,17 @@ A long-running task in a brownfield project is much more complex than building s
 
 A migration like this works with agents when it is planned in detail. Decide the hard questions before you start and do not give the agent a free hand. Otherwise it makes decisions you do not want.
 
-## The planning phase, before and during the run
+## A library that grew for years
 
 Most of my work runs in the terminal. Tickets that are already well described go straight to Claude, before I have read them once. This migration was different. It replaced an old library that had grown for years. Time and budget were always tight, so I kept patching new things onto it. By now that library is used across the whole codebase. 
 
-Four or five months ago I built its successor. It builds on years of usage and on everything we had come to miss. A wish list I got added the rest. I held the migration back until I had the time, the know-how, the tooling and the groundwork to let it run on its own. 
+Eight months ago I built its successor. It builds on years of usage and on everything we had come to miss. A wish list I got added the rest. I held the migration back until I had the time, the know-how, the tooling and the groundwork to let it run on its own. 
 
 In a brownfield project, building all that takes far longer than in a greenfield one. None of it comes out of nowhere. It is years of engineering, and that is the expensive part, not the code. I wrote about this before in [Generating Code Is Cheap, Engineering Is Not](/blog/code-is-cheap-engineering-is-not/).
 
-This time I tried it, and the planning alone got so complex that I lost track in the terminal. Then [**/show-me**](https://www.humanlayer.com/blog/show-me-skill) came to mind, and I knew I needed something like it for code. So I built a skill, **/show-impact** (open source soon). It shows at a high level what changes or will change in the code. It is not an editor with a full diff of old and new code. 
+## When the terminal is not enough
+
+This time I let the migration run on its own, and the planning alone got so complex that I lost track in the terminal. Then [**/show-me**](https://www.humanlayer.com/blog/show-me-skill) came to mind, and I knew I needed something like it for code. So I built a skill, **/show-impact**. It shows at a high level what changes or will change in the code. It is not an editor with a full diff of old and new code. 
 
 It writes the planned code in an invented mix of the language of the code it touches and plain words, with the reason for each line after ⟶, and only at the points that matter. Depending on the change it shows call chains, file trees, changed lines, before and after, call sites, return values or variants.
 
@@ -88,6 +108,7 @@ And much more. The list is long.
 - The crash could be a sign to run the agents in a sandbox. My machine is well equipped, though, so first I want to see how far it takes me.
 - Meanwhile I keep building out **/compactor** and **/show-impact**. New problems get the same treatment. When one can be solved automatically, I build that solution and close another gap in the autonomous run.
 - I will build a classifier as a Claude-Mod plugin with low-level function hooks. It is a fast System 1 model, not a System 2 reasoning model. It catches my prompt and decides which model takes the task. It weighs the prompt against a description of what each model does best, its effort level and other factors. The goal is better token efficiency, so the next run does not stop at the token limit.
+- I will cut the current tests down sharply while keeping the same coverage, and trim the library's internals. For the next phase I will follow a test strategy from the start. More on that in part 2.
 
 I will write about all of this once I am through. This article is part 1, and part 2 will follow.
 
