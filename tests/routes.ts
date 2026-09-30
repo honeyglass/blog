@@ -74,20 +74,13 @@ function pageTitle(path: string): string {
 }
 
 /**
- * The site title as Astro renders it on the home page (`honey.glass`); every
- * other page appends it as ` | <siteTitle>`.
+ * An article as one index page shows it.
+ *
+ * The headline comes from the card, not from the page's `<title>`: `seo.title`
+ * may give the tab a different name than the one a reader clicks on.
  */
-const siteTitle = pageTitle('/');
-
-function blogPost(path: string): BlogPost {
-    const full = pageTitle(path);
-    const suffix = ` | ${siteTitle}`;
-    return {
-        path,
-        title: full.endsWith(suffix) ? full.slice(0, -suffix.length) : full,
-        pageTitle: full,
-        name: routeName(path)
-    };
+function blogPost(path: string, title: string): BlogPost {
+    return { path, title, pageTitle: pageTitle(path), name: routeName(path) };
 }
 
 /**
@@ -100,10 +93,13 @@ function blogPost(path: string): BlogPost {
  * would click on links that are not on the page.
  */
 export function postsLinkedFrom(indexRoute: string): BlogPost[] {
-    const hrefs = [...html(indexRoute).matchAll(/href="(\/blog\/[^"/][^"]*\/)"/g)].map(
-        ([, href]) => href
+    // A PostPreview card: the link, then its first heading, the headline.
+    const cards = html(indexRoute).matchAll(
+        /href="(\/blog\/[^"/][^"]*\/)"[^>]*>\s*<div[^>]*>\s*<h[23][^>]*>([^<]*)<\/h[23]>/g
     );
-    const posts = [...new Set(hrefs)].map(blogPost);
+    const titles = new Map<string, string>();
+    for (const [, href, title] of cards) titles.set(href, decodeEntities(title).trim());
+    const posts = [...titles].map(([path, title]) => blogPost(path, title));
     if (posts.length === 0) {
         throw new Error(`No article links found in dist${indexRoute}index.html.`);
     }
