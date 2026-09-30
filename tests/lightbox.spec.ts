@@ -13,6 +13,10 @@ import { blockThirdParty } from './stub-third-party';
 
 const articles = publicRoutes().filter((path) => /^\/blog\/[^/]+\/$/.test(path));
 
+// Without transitions every click is stable at once. On webkit/linux each fade and hover
+// zoom made a click wait seconds, and an article with six images ran past the timeout.
+test.use({ reducedMotion: 'reduce' });
+
 for (const path of articles) {
     test(`Lightbox: ${path}`, async ({ page }) => {
         await blockThirdParty(page);
