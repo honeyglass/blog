@@ -1,0 +1,59 @@
+/*
+ * The palette and fonts of the blog's diagrams, dark only.
+ *
+ * A new diagram links this file and uses the variables instead of hex values.
+ * The existing diagrams carry the same values inline; they were drawn before
+ * this file existed and stay as they are, so their PNGs do not change.
+ */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+    /* ground, boxes and lines */
+    --ground: #0e1116;
+    --surface: #151a21;
+    --code-bg: #11161c;
+    --line: #2a323d;
+
+    /* text */
+    --ink: #e5e9ef;
+    --muted: #9aa4b2;
+    --num: #5f6b7a;
+
+    /* meaning */
+    --accent: #7aa2ff; /* new, working, the designed part */
+    --warn: #e3a54a; /* patches, waiting for a person */
+    --add: #3fb950; /* added, the loop goes on */
+    --del: #ff6b6b; /* removed */
+    --add-row: #0d2a16;
+    --del-row: #3a1216;
+
+    /* the invented-language lines */
+    --hl-keyword: #c792ea;
+    --hl-string: #7fd1c7;
+    --hl-comment: #7d8896; /* also the reason after ⟶ */
+    --hl-number: #f0a35e; /* also the warning icon */
+    --hl-title: #82aaff;
+    --hl-type: #f78c6c;
+    --hl-attr: #89ddff;
+
+    /* chat blocks */
+    --me-bg: #1a2438;
+    --me-line: #2d3f66;
+    --coord-bg: #1a1f27;
+    --coord-line: #2a323d;
+
+    --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+html,
+body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+}
+
+svg {
+    display: block;
+}

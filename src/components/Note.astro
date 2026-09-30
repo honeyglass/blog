@@ -8,15 +8,15 @@
  * share one rhythm.
  */
 type Props = {
-    /** The bold lead-in, e.g. 'Artifact' or 'Part 2'. */
-    label: string;
+    /** The bold lead-in, e.g. 'Artifact'; without it the note is a plain lead. */
+    label?: string;
 };
 
 const { label } = Astro.props;
 ---
 
 <aside class="note not-prose">
-    <p><strong>{label}:</strong> <slot /></p>
+    <p>{label && <strong>{label}:</strong>} <slot /></p>
 </aside>
 
 <style>
@@ -27,6 +27,7 @@ const { label } = Astro.props;
         background-color: rgb(var(--color-bg-muted));
         border-radius: 0 6px 6px 0;
         color: rgb(var(--color-text-main));
+        font-size: 0.875em;
         font-weight: 300;
         line-height: 1.6;
         text-align: start;
@@ -41,5 +42,11 @@ const { label } = Astro.props;
 
     .note strong {
         font-weight: 600;
+    }
+
+    /* The text comes through the slot, so a scoped selector would not reach its links. */
+    .note :global(a) {
+        text-decoration: underline;
+        text-underline-offset: 2px;
     }
 </style>

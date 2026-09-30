@@ -1,0 +1,406 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            html,
+            body {
+                margin: 0;
+                background: #0e1116;
+            }
+            svg {
+                display: block;
+            }
+            .t {
+                font:
+                    600 22px 'IBM Plex Sans',
+                    sans-serif;
+                fill: #e5e9ef;
+            }
+            .s {
+                font:
+                    400 16px 'IBM Plex Sans',
+                    sans-serif;
+                fill: #9aa4b2;
+            }
+            .m {
+                font:
+                    600 15px 'IBM Plex Mono',
+                    monospace;
+            }
+            .box {
+                fill: #151a21;
+                stroke: #2a323d;
+                stroke-width: 1.5;
+            }
+            .w {
+                font:
+                    400 14.5px 'IBM Plex Mono',
+                    monospace;
+                fill: #e5e9ef;
+            }
+            .kw {
+                fill: #c792ea;
+            }
+            .why {
+                font:
+                    italic 400 14px 'IBM Plex Mono',
+                    monospace;
+                fill: #7d8896;
+            }
+        </style>
+    </head>
+    <body>
+        <svg width="1600" height="900" viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker
+                    id="a-ink"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="8"
+                    markerHeight="8"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#9aa4b2" />
+                </marker>
+                <marker
+                    id="a-acc"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="8"
+                    markerHeight="8"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#7aa2ff" />
+                </marker>
+                <marker
+                    id="a-add"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="8"
+                    markerHeight="8"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#3fb950" />
+                </marker>
+                <marker
+                    id="a-warn"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="8"
+                    markerHeight="8"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#e3a54a" />
+                </marker>
+                <marker
+                    id="c-add"
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerUnits="userSpaceOnUse"
+                    markerWidth="11"
+                    markerHeight="11"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#3fb950" />
+                </marker>
+                <marker
+                    id="c-ink"
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerUnits="userSpaceOnUse"
+                    markerWidth="11"
+                    markerHeight="11"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#9aa4b2" />
+                </marker>
+            </defs>
+
+            <text x="70" y="110" class="m" fill="#7aa2ff" style="font-size: 22px">/compactor</text>
+            <text x="70" y="158" class="t" style="font-size: 36px">
+                Keeping knowledge across compactions
+            </text>
+            <path
+                d="M490,360 V290 H190 V352"
+                fill="none"
+                stroke="#9aa4b2"
+                stroke-width="2"
+                stroke-dasharray="6 6"
+                marker-end="url(#a-ink)"
+            />
+            <text x="340" y="276" class="w" text-anchor="middle" style="fill: #9aa4b2">
+                <tspan class="kw">when</tspan>
+                below 65% →
+                <tspan class="kw">keep</tspan>
+                working
+            </text>
+            <path
+                d="M350.0,308.7 A20,20 0 1 1 331.5,307.9"
+                fill="none"
+                stroke="#9aa4b2"
+                stroke-width="2"
+                stroke-linecap="round"
+                marker-end="url(#c-ink)"
+            />
+            <rect class="box" x="70" y="360" width="240" height="130" rx="12" />
+            <text x="190" y="404" class="t" text-anchor="middle">Work</text>
+            <text x="190" y="438" class="w" text-anchor="middle">
+                <tspan class="kw">work</tspan>
+                turn by turn
+            </text>
+            <text x="190" y="464" class="why" text-anchor="middle">⟶ you and Claude</text>
+            <rect class="box" x="370" y="360" width="240" height="130" rx="12" />
+            <text x="490" y="404" class="t" text-anchor="middle">Measure</text>
+            <text x="490" y="438" class="w" text-anchor="middle">
+                <tspan class="kw">measure</tspan>
+                fill level
+            </text>
+            <text x="490" y="464" class="why" text-anchor="middle">⟶ acts at 65%</text>
+            <rect
+                class="box"
+                x="670"
+                y="360"
+                width="240"
+                height="130"
+                rx="12"
+                style="stroke: #7aa2ff"
+            />
+            <text x="790" y="404" class="t" text-anchor="middle">1 · Ask</text>
+            <text x="790" y="438" class="w" text-anchor="middle">
+                <tspan class="kw">write</tspan>
+                prompt
+                <tspan class="kw">from</tspan>
+                template
+            </text>
+            <text x="790" y="464" class="why" text-anchor="middle">⟶ keeps what counts</text>
+            <rect
+                class="box"
+                x="970"
+                y="360"
+                width="240"
+                height="130"
+                rx="12"
+                style="stroke: #7aa2ff"
+            />
+            <text x="1090" y="404" class="t" text-anchor="middle">2 · Compact</text>
+            <text x="1090" y="438" class="w" text-anchor="middle">
+                <tspan class="kw">shrink</tspan>
+                context
+                <tspan class="kw">to</tspan>
+                it
+            </text>
+            <text x="1090" y="464" class="why" text-anchor="middle">⟶ room to go on</text>
+            <rect
+                class="box"
+                x="1270"
+                y="360"
+                width="240"
+                height="130"
+                rx="12"
+                style="stroke: #7aa2ff"
+            />
+            <text x="1390" y="404" class="t" text-anchor="middle">3 · Resume</text>
+            <text x="1390" y="438" class="w" text-anchor="middle">
+                <tspan class="kw">read</tspan>
+                summary → open step?
+            </text>
+            <text x="1390" y="464" class="why" text-anchor="middle">⟶ goes on without you</text>
+            <line
+                x1="310"
+                y1="425"
+                x2="366"
+                y2="425"
+                stroke="#9aa4b2"
+                stroke-width="2"
+                marker-end="url(#a-ink)"
+            />
+            <line
+                x1="610"
+                y1="425"
+                x2="666"
+                y2="425"
+                stroke="#7aa2ff"
+                stroke-width="2"
+                marker-end="url(#a-acc)"
+            />
+            <text x="638" y="410" class="m" fill="#7aa2ff" text-anchor="middle">65%</text>
+            <line
+                x1="910"
+                y1="425"
+                x2="966"
+                y2="425"
+                stroke="#7aa2ff"
+                stroke-width="2"
+                marker-end="url(#a-acc)"
+            />
+            <line
+                x1="1210"
+                y1="425"
+                x2="1266"
+                y2="425"
+                stroke="#7aa2ff"
+                stroke-width="2"
+                marker-end="url(#a-acc)"
+            />
+            <rect
+                x="650"
+                y="214"
+                width="280"
+                height="68"
+                rx="10"
+                fill="#151a21"
+                stroke="#7aa2ff"
+                stroke-width="1.5"
+            />
+            <text x="790" y="242" class="w" text-anchor="middle">
+                <tspan class="kw">template</tspan>
+                prompts/compact.md
+            </text>
+            <text x="790" y="266" class="why" text-anchor="middle">⟶ same shape every time</text>
+            <path
+                d="M790,282 V352"
+                fill="none"
+                stroke="#7aa2ff"
+                stroke-width="2"
+                stroke-dasharray="6 6"
+                marker-end="url(#a-acc)"
+            />
+            <rect
+                x="1250"
+                y="214"
+                width="280"
+                height="68"
+                rx="10"
+                fill="#151a21"
+                stroke="#7aa2ff"
+                stroke-width="1.5"
+            />
+            <text x="1390" y="242" class="w" text-anchor="middle">
+                <tspan class="kw">template</tspan>
+                prompts/resume.md
+            </text>
+            <text x="1390" y="266" class="why" text-anchor="middle">⟶ checks the same way</text>
+            <path
+                d="M1390,282 V352"
+                fill="none"
+                stroke="#7aa2ff"
+                stroke-width="2"
+                stroke-dasharray="6 6"
+                marker-end="url(#a-acc)"
+            />
+            <path
+                d="M1330,490 V630 H190 V498"
+                fill="none"
+                stroke="#3fb950"
+                stroke-width="2.5"
+                marker-end="url(#a-add)"
+            />
+            <path
+                d="M800.0,580.7 A20,20 0 1 1 781.5,579.9"
+                fill="none"
+                stroke="#3fb950"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                marker-end="url(#c-add)"
+            />
+            <text
+                x="790"
+                y="668"
+                class="w"
+                text-anchor="middle"
+                style="fill: #3fb950; font-size: 16px"
+            >
+                <tspan class="kw">when</tspan>
+                step open →
+                <tspan class="kw">go on</tspan>
+            </text>
+            <text x="790" y="692" class="why" text-anchor="middle">
+                ⟶ loops until the goal is reached
+            </text>
+            <path d="M1330,528 H1352" stroke="#e3a54a" stroke-width="2" />
+            <rect
+                x="1352"
+                y="512"
+                width="204"
+                height="32"
+                rx="16"
+                fill="#151a21"
+                stroke="#e3a54a"
+                stroke-width="1.5"
+            />
+            <text x="1366" y="533" class="w" style="font-size: 13px">
+                question waits →
+                <tspan class="kw">ask</tspan>
+            </text>
+            <rect x="1533" y="522" width="4" height="12" rx="1" fill="#e3a54a" />
+            <rect x="1540" y="522" width="4" height="12" rx="1" fill="#e3a54a" />
+            <path d="M1330,572 H1352" stroke="#e3a54a" stroke-width="2" />
+            <rect
+                x="1352"
+                y="556"
+                width="204"
+                height="32"
+                rx="16"
+                fill="#151a21"
+                stroke="#e3a54a"
+                stroke-width="1.5"
+            />
+            <text x="1366" y="577" class="w" style="font-size: 13px">
+                nothing open →
+                <tspan class="kw">say</tspan>
+            </text>
+            <path
+                d="M1532,572 L1536.5,577 L1545,567"
+                fill="none"
+                stroke="#e3a54a"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+            <path d="M1330,612 H1352" stroke="#3fb950" stroke-width="2" />
+            <rect
+                x="1352"
+                y="596"
+                width="204"
+                height="32"
+                rx="16"
+                fill="#151a21"
+                stroke="#3fb950"
+                stroke-width="1.5"
+            />
+            <text x="1366" y="617" class="w" style="font-size: 13px">
+                step open →
+                <tspan class="kw">go on</tspan>
+            </text>
+            <path
+                d="M1542.0,605.1 A8,8 0 1 1 1534.6,604.7"
+                fill="none"
+                stroke="#3fb950"
+                stroke-width="2"
+                stroke-linecap="round"
+                marker-end="url(#c-add)"
+            />
+            <text x="70" y="800" class="w" style="font-size: 20px">
+                "My job is to write loops."
+                <tspan class="s" style="font-size: 18px" dx="16">
+                    Boris Cherny (creator of Claude Code)
+                </tspan>
+            </text>
+            <text x="70" y="832" class="why" style="font-size: 17px">
+                ⟶ /compactor is one of them: after every compaction it prompts the worker to go on,
+                a loop controlling another loop
+            </text>
+        </svg>
+    </body>
+</html>

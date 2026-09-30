@@ -1,0 +1,203 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            html,
+            body {
+                margin: 0;
+                background: #0e1116;
+            }
+            svg {
+                display: block;
+            }
+            .t {
+                font:
+                    600 22px 'IBM Plex Sans',
+                    sans-serif;
+                fill: #e5e9ef;
+            }
+            .s {
+                font:
+                    400 16px 'IBM Plex Sans',
+                    sans-serif;
+                fill: #9aa4b2;
+            }
+            .m {
+                font:
+                    600 15px 'IBM Plex Mono',
+                    monospace;
+            }
+            .w {
+                font:
+                    400 18px 'IBM Plex Mono',
+                    monospace;
+                fill: #e5e9ef;
+            }
+            .kw {
+                fill: #c792ea;
+            }
+            .why {
+                font:
+                    italic 400 16px 'IBM Plex Mono',
+                    monospace;
+                fill: #7d8896;
+            }
+            .lbl {
+                font:
+                    400 17px 'IBM Plex Mono',
+                    monospace;
+                fill: #9aa4b2;
+            }
+        </style>
+    </head>
+    <body>
+        <svg width="1600" height="580" viewBox="0 0 1600 580" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker
+                    id="a-acc"
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerUnits="userSpaceOnUse"
+                    markerWidth="14"
+                    markerHeight="14"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#7aa2ff" />
+                </marker>
+                <g id="phone">
+                    <rect
+                        x="0"
+                        y="0"
+                        width="22"
+                        height="36"
+                        rx="5"
+                        fill="#0e1116"
+                        stroke="#e3a54a"
+                        stroke-width="2"
+                    />
+                    <line
+                        x1="8"
+                        y1="31"
+                        x2="14"
+                        y2="31"
+                        stroke="#e3a54a"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                </g>
+            </defs>
+
+            <text x="70" y="110" class="m" fill="#7aa2ff" style="font-size: 22px">/remote</text>
+            <text x="70" y="158" class="t" style="font-size: 36px">
+                Staying reachable while the run goes on
+            </text>
+
+            <!-- away bracket -->
+            <path d="M470,236 V222 H1530 V236" fill="none" stroke="#e3a54a" stroke-width="1.8" />
+            <text x="1000" y="210" class="lbl" text-anchor="middle" style="fill: #e3a54a">
+                away from the desk for hours
+            </text>
+
+            <!-- track -->
+            <line
+                x1="90"
+                y1="320"
+                x2="1520"
+                y2="320"
+                stroke="#7aa2ff"
+                stroke-width="6"
+                stroke-linecap="round"
+                stroke-opacity="0.85"
+                marker-end="url(#a-acc)"
+            />
+
+            <!-- nodes -->
+            <g>
+                <circle cx="90" cy="320" r="13" fill="#0e1116" stroke="#7aa2ff" stroke-width="4" />
+                <circle cx="470" cy="320" r="13" fill="#0e1116" stroke="#7aa2ff" stroke-width="4" />
+                <circle cx="820" cy="320" r="13" fill="#0e1116" stroke="#e3a54a" stroke-width="4" />
+                <circle
+                    cx="1170"
+                    cy="320"
+                    r="13"
+                    fill="#0e1116"
+                    stroke="#e3a54a"
+                    stroke-width="4"
+                />
+                <circle
+                    cx="1480"
+                    cy="320"
+                    r="13"
+                    fill="#7aa2ff"
+                    stroke="#7aa2ff"
+                    stroke-width="4"
+                />
+            </g>
+
+            <!-- phone icons above question and answer -->
+            <use href="#phone" x="809" y="254" />
+            <use href="#phone" x="1159" y="254" />
+            <circle cx="835" cy="258" r="6" fill="#e3a54a" />
+
+            <!-- labels -->
+            <text x="70" y="280" class="lbl">17:30</text>
+
+            <text x="70" y="380" class="w">
+                <tspan class="kw">go</tspan>
+                at the desk
+            </text>
+            <text x="70" y="408" class="why">⟶ agents start working</text>
+
+            <text x="470" y="380" class="w" text-anchor="middle">
+                <tspan class="kw">leave</tspan>
+                the house
+            </text>
+            <text x="470" y="408" class="why" text-anchor="middle">⟶ phone joins the session</text>
+
+            <text x="820" y="380" class="w" text-anchor="middle">
+                <tspan class="kw">question</tspan>
+                → notification
+            </text>
+            <text x="820" y="408" class="why" text-anchor="middle">⟶ the session waits</text>
+
+            <text x="1170" y="380" class="w" text-anchor="middle">
+                <tspan class="kw">answer</tspan>
+                yes / no
+            </text>
+            <text x="1170" y="408" class="why" text-anchor="middle">⟶ one tap on the phone</text>
+
+            <text x="1530" y="380" class="w" text-anchor="end">
+                <tspan class="kw">go on</tspan>
+            </text>
+            <text x="1530" y="408" class="why" text-anchor="end">⟶ agents keep working</text>
+
+            <!-- legend -->
+            <line
+                x1="70"
+                y1="502"
+                x2="106"
+                y2="502"
+                stroke="#7aa2ff"
+                stroke-width="6"
+                stroke-linecap="round"
+                stroke-opacity="0.85"
+            />
+            <text x="120" y="508" class="s" style="font-size: 18px">run keeps going</text>
+            <use
+                href="#phone"
+                x="300"
+                y="490"
+                transform="translate(300,490) scale(0.7) translate(-300,-490)"
+            />
+            <text x="328" y="508" class="s" style="font-size: 18px">happens on the phone</text>
+            <circle cx="588" cy="502" r="9" fill="#0e1116" stroke="#e3a54a" stroke-width="3" />
+            <text x="608" y="508" class="s" style="font-size: 18px">needs you</text>
+        </svg>
+    </body>
+</html>

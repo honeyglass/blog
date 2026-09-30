@@ -1,0 +1,250 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            html,
+            body {
+                margin: 0;
+                background: #0e1116;
+            }
+            svg {
+                display: block;
+            }
+            .t {
+                font:
+                    600 22px 'IBM Plex Sans',
+                    sans-serif;
+                fill: #e5e9ef;
+            }
+            .s {
+                font:
+                    400 16px 'IBM Plex Sans',
+                    sans-serif;
+                fill: #9aa4b2;
+            }
+            .m {
+                font:
+                    600 15px 'IBM Plex Mono',
+                    monospace;
+            }
+            .box {
+                fill: #151a21;
+                stroke: #2a323d;
+                stroke-width: 1.5;
+            }
+            .w {
+                font:
+                    400 17px 'IBM Plex Mono',
+                    monospace;
+                fill: #e5e9ef;
+            }
+            .kw {
+                fill: #c792ea;
+            }
+            .why {
+                font:
+                    italic 400 16px 'IBM Plex Mono',
+                    monospace;
+                fill: #7d8896;
+            }
+            .h {
+                font:
+                    600 16px 'IBM Plex Mono',
+                    monospace;
+                fill: #9aa4b2;
+                letter-spacing: 0.12em;
+            }
+        </style>
+    </head>
+    <body>
+        <svg width="1600" height="760" viewBox="0 0 1600 760" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker
+                    id="a-acc"
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerUnits="userSpaceOnUse"
+                    markerWidth="12"
+                    markerHeight="12"
+                    orient="auto"
+                >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#7aa2ff" />
+                </marker>
+            </defs>
+
+            <text x="70" y="110" class="m" fill="#7aa2ff" style="font-size: 22px">/migration</text>
+            <text x="70" y="158" class="t" style="font-size: 36px">
+                From patches everywhere to one API
+            </text>
+
+            <!-- divider -->
+            <line
+                x1="800"
+                y1="220"
+                x2="800"
+                y2="640"
+                stroke="#2a323d"
+                stroke-width="1.5"
+                stroke-dasharray="6 6"
+            />
+
+            <!-- BEFORE -->
+            <text x="70" y="236" class="h">BEFORE · OLD LIBRARY</text>
+            <g>
+                <rect class="box" x="70" y="270" width="170" height="54" rx="10" />
+                <text x="155" y="303" class="w" text-anchor="middle">feature A</text>
+                <rect class="box" x="70" y="350" width="170" height="54" rx="10" />
+                <text x="155" y="383" class="w" text-anchor="middle">feature B</text>
+                <rect class="box" x="70" y="430" width="170" height="54" rx="10" />
+                <text x="155" y="463" class="w" text-anchor="middle">feature C</text>
+                <rect class="box" x="70" y="510" width="170" height="54" rx="10" />
+                <text x="155" y="543" class="w" text-anchor="middle">feature D</text>
+
+                <rect
+                    x="500"
+                    y="270"
+                    width="230"
+                    height="54"
+                    rx="10"
+                    fill="#151a21"
+                    stroke="#e3a54a"
+                    stroke-width="1.5"
+                />
+                <text x="615" y="303" class="w" text-anchor="middle">patch</text>
+                <rect
+                    x="500"
+                    y="350"
+                    width="230"
+                    height="54"
+                    rx="10"
+                    fill="#151a21"
+                    stroke="#e3a54a"
+                    stroke-width="1.5"
+                />
+                <text x="615" y="383" class="w" text-anchor="middle">workaround</text>
+                <rect
+                    x="500"
+                    y="430"
+                    width="230"
+                    height="54"
+                    rx="10"
+                    fill="#151a21"
+                    stroke="#e3a54a"
+                    stroke-width="1.5"
+                />
+                <text x="615" y="463" class="w" text-anchor="middle">edge case</text>
+                <rect
+                    x="500"
+                    y="510"
+                    width="230"
+                    height="54"
+                    rx="10"
+                    fill="#151a21"
+                    stroke="#e3a54a"
+                    stroke-width="1.5"
+                />
+                <text x="615" y="543" class="w" text-anchor="middle">technical debt</text>
+            </g>
+            <g fill="none" stroke="#e3a54a" stroke-width="1.8" stroke-opacity="0.75">
+                <path d="M240,297 C370,297 370,377 500,377" />
+                <path d="M240,297 C370,297 370,537 500,537" />
+                <path d="M240,377 C370,377 370,297 500,297" />
+                <path d="M240,377 C370,377 370,457 500,457" />
+                <path d="M240,457 C370,457 370,297 500,297" />
+                <path d="M240,457 C370,457 370,537 500,537" />
+                <path d="M240,537 C370,537 370,377 500,377" />
+                <path d="M240,537 C370,537 370,457 500,457" />
+            </g>
+            <text x="70" y="612" class="w">
+                <tspan class="kw">every</tspan>
+                feature →
+                <tspan class="kw">some</tspan>
+                patch
+            </text>
+            <text x="70" y="640" class="why">
+                ⟶ grown for years, used across the whole codebase
+            </text>
+
+            <!-- AFTER -->
+            <text x="870" y="236" class="h">AFTER · NEW LIBRARY</text>
+            <g>
+                <rect class="box" x="870" y="270" width="170" height="54" rx="10" />
+                <text x="955" y="303" class="w" text-anchor="middle">feature A</text>
+                <rect class="box" x="870" y="350" width="170" height="54" rx="10" />
+                <text x="955" y="383" class="w" text-anchor="middle">feature B</text>
+                <rect class="box" x="870" y="430" width="170" height="54" rx="10" />
+                <text x="955" y="463" class="w" text-anchor="middle">feature C</text>
+                <rect class="box" x="870" y="510" width="170" height="54" rx="10" />
+                <text x="955" y="543" class="w" text-anchor="middle">feature D</text>
+            </g>
+            <g fill="none" stroke="#7aa2ff" stroke-width="2">
+                <path d="M1040,297 C1100,297 1100,417 1150,417" />
+                <path d="M1040,377 C1100,377 1100,417 1150,417" />
+                <path d="M1040,457 C1100,457 1100,417 1150,417" />
+                <path d="M1040,537 C1100,537 1100,417 1150,417" />
+            </g>
+            <rect
+                x="1158"
+                y="370"
+                width="190"
+                height="94"
+                rx="12"
+                fill="#151a21"
+                stroke="#7aa2ff"
+                stroke-width="2"
+            />
+            <text x="1253" y="412" class="t" text-anchor="middle" style="font-size: 20px">
+                public API
+            </text>
+            <text x="1253" y="440" class="why" text-anchor="middle">⟶ designed first</text>
+            <line
+                x1="1348"
+                y1="417"
+                x2="1384"
+                y2="417"
+                stroke="#7aa2ff"
+                stroke-width="2"
+                marker-end="url(#a-acc)"
+            />
+            <rect class="box" x="1392" y="382" width="138" height="70" rx="12" />
+            <text x="1461" y="423" class="w" text-anchor="middle">internals</text>
+            <text x="870" y="612" class="w">
+                <tspan class="kw">every</tspan>
+                feature →
+                <tspan class="kw">one</tspan>
+                API
+            </text>
+            <text x="870" y="640" class="why">⟶ one entry point, internals behind it</text>
+
+            <!-- legend -->
+            <rect
+                x="70"
+                y="694"
+                width="36"
+                height="16"
+                rx="5"
+                fill="#151a21"
+                stroke="#e3a54a"
+                stroke-width="1.5"
+            />
+            <text x="118" y="708" class="s" style="font-size: 18px">patched over the years</text>
+            <rect
+                x="360"
+                y="694"
+                width="36"
+                height="16"
+                rx="5"
+                fill="#151a21"
+                stroke="#7aa2ff"
+                stroke-width="2"
+            />
+            <text x="408" y="708" class="s" style="font-size: 18px">designed API</text>
+        </svg>
+    </body>
+</html>
