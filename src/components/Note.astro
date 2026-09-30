@@ -1,0 +1,45 @@
+---
+/**
+ * A short aside in an article: a term, a hint, an announcement.
+ *
+ * A blockquote is reserved for real quotes; the prose style renders it large,
+ * italic and in quotation marks. The margins match the measured gap around an
+ * image in the prose, 32px and 40px from the sm breakpoint, so notes and images
+ * share one rhythm.
+ */
+type Props = {
+    /** The bold lead-in, e.g. 'Artifact' or 'Part 2'. */
+    label: string;
+};
+
+const { label } = Astro.props;
+---
+
+<aside class="note not-prose">
+    <p><strong>{label}:</strong> <slot /></p>
+</aside>
+
+<style>
+    .note {
+        margin: 2rem 0;
+        padding: 1em 1.25em;
+        border-left: 2px solid rgb(var(--color-border-main));
+        background-color: rgb(var(--color-bg-muted));
+        border-radius: 0 6px 6px 0;
+        color: rgb(var(--color-text-main));
+        font-weight: 300;
+        line-height: 1.6;
+        text-align: start;
+        hyphens: manual;
+    }
+
+    @media (min-width: 640px) {
+        .note {
+            margin: 2.5rem 0;
+        }
+    }
+
+    .note strong {
+        font-weight: 600;
+    }
+</style>

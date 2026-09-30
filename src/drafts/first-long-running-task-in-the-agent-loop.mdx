@@ -8,6 +8,7 @@ tags:
   - coding-agents
   - llm
 seo:
+  title: 'First Long-Running Task in Claude Code'
   image:
     src: '/stellar-nursery.jpg'
     alt: A stellar nursery where many young stars form at once
@@ -61,7 +62,7 @@ Claude's default auto-compacting loses a lot of knowledge every time it runs. Af
 
 It has become a habit of mine: when a problem shows up, I think of a solution and build it. From the lessons of that Friday I built a Claude Code mod for both, the lost knowledge and the stalled agent, and called it **/compactor**. 
 
-> **Claude Code mod:** a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are low level and already reach much of Claude Code, with more in every release.
+<Note label="Claude Code mod">a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are low level and already reach much of Claude Code, with more in every release.</Note>
 
 The mod I built is deterministic, unit-tested and follows a fixed workflow. Only the generative part goes to the agent: writing the compact prompt and checking the summary. That is the split I want. Code handles what must be reliable, the model handles what needs judgment.
 
@@ -76,6 +77,8 @@ Debt from before the AI era can be worse, because it was often built under time 
 ## A library that grew for years
 
 The migration replaced an old library that had grown for years. Time and budget were always tight, so I kept patching new things onto it. By now that library is used across the whole codebase. 
+
+![Before, every feature reaches into patches, workarounds, edge cases and technical debt of the old library. After, every feature goes through one designed public API with the internals behind it](/migration-one-api.png)
 
 The new library is its successor. It builds on years of usage and on everything we had come to miss. A wish list I got added the rest. I held the migration back until I had the time and the tooling for a migration of this size. 
 
@@ -93,9 +96,9 @@ It writes the planned code in an invented mix of the code's language and plain w
 
 I worked out the whole plan in artifacts, one to two days before the go at 17:30. One artifact held many questions like the one above, as many as the agent wanted to clarify. Each of them had to be settled so the migration would come out clean. During the run itself, questions came up only now and then. I stopped reading every line long ago, because the amount of code is too large. **/show-impact** does not change that. I use it only for the decisions that matter, not to read the code.
 
-> **Artifact:** a page in the browser instead of Markdown in the terminal. There you have many more ways to show concepts and plans.
-
 ![A second /show-impact block: the charge moves into a worker, with Claude asking about the lock and a double click](/show-impact-checkout.png)
+
+<Note label="Artifact">a page in the browser instead of Markdown in the terminal. There you have many more ways to show concepts and plans.</Note>
 
 It follows my rule **progressive-writing**. It starts with the core and adds detail only when I ask. The same idea runs through my output style **progressive-talking**, which sets how Claude talks to me, and my rule **progressive-comments** for code comments. All three have worked well for me.
 
@@ -105,36 +108,24 @@ As a developer you see at once what changes and how. It works in the terminal an
 
 The real question is how you stay reachable. When you leave the house, how do you answer a short question with yes or no? This should not become the normal state. A weekend is a weekend, and I do not want to spend it watching agents. But you have to invest here now. What you learn is what lets you stop checking on a run later, on weekends or after work. Progress needs investment.
 
+![Staying reachable from the phone: go at 17:30, leave the house, a question arrives as a notification, answer yes or no, the agents keep working](/remote-reachable.png)
+
 When I started the run, I expected it to have questions. But I was about to leave the house and would be back only hours later. How was I supposed to answer questions while I was away? And I wanted the run to keep going. Then I remembered that you can connect to a session remotely from your phone. You see what happens in the session, and you get a notification when it has a question. That is what I did.
-
-## Rules and skills
-
-- My rules follow progressive disclosure. A rule loads only when an agent needs it, depending on the file extension, whether the file is a test, and so on.
-- I have worked this way for a long time, well before Claude officially recommended it.
-- I will not go into the details here, that would go beyond this article. What matters is that context is there only when it is needed.
-
-And much more. The list is long.
 
 ## Before the next run
 
-- **/compactor** goes into the next run. It has tests and is well worked out, but only a real run shows how well it works. I expect far fewer stalls, which cost me time on Friday.
-- I will log CPU and RAM during the whole run, which I did not do last time.
-- The crash could be a sign to run the agents in a sandbox. My machine is well equipped, though, so first I want to see how far it takes me.
-- Meanwhile I keep building out **/compactor** and **/show-impact**. New problems get the same treatment. When one can be solved automatically, I build that solution and close another gap in the autonomous run.
-- I will build a classifier as a Claude Code mod with low-level function hooks. It is a fast System 1 model, not a System 2 reasoning model. It catches my prompt and decides which model takes the task. It weighs the prompt against a description of what each model does best, its effort level and other factors. The goal is better token efficiency, so the next run does not stop at the token limit.
-- I will cut the current tests down sharply and keep the same coverage. I will also trim the library's internals. For the next phase I will follow a test strategy from the start. More on that in part 2.
+- **Leaner tests, docs and code:** Tests grew by 73%, docs by 36% and code by about half. I will slim down all three, with tests that check the right behavior, not just the same coverage. The bigger goal is that it does not happen again, so the next phase starts with a strategy for tests, docs and code. More on that in part 2.
+- **/compactor in a real run:** It has tests and is well worked out, but only a real run shows how well it works. I expect far fewer stalls, which cost me time on Friday.
+- **Smart routing:** I will probably need smart routing for model and effort. Each task then gets the model and the effort level it needs. That saves tokens, so the next run does not stop at the token limit.
+- **Resource logging:** I will log CPU and RAM during the whole run, which I did not do last time.
 
-I will write about all of this once I am through. This article is part 1, and part 2 will follow.
+## Conclusion
 
-## To sum up
+Letting agents run for hours takes one prompt. Making the result worth it takes a lot of preparation. This run was my first real step toward agent factories, and it confirmed four things for me:
 
-You can let agents run for a long time by prompting them to keep going. What is often left out is how much work comes before that. You need to build up a lot of know-how and the tooling around your agents. Reaching this level of autonomy takes time and preparation. These are my first real steps toward agent factories, and there is still a lot to do.
+- **API design decides the result:** When you think the API and the interfaces through with Claude and keep full control, the agent builds what you had in mind. The internals matter much less for that, but they still matter to me, because tests and docs grew more than needed and some functions may not be needed at all.
+- **A new library needs full control:** A library you start greenfield should be built step by step under close control, not in a long run on its own.
+- **Knowledge has to survive compaction:** The most important lesson of this run. **/compactor** keeps the loop going until the task is done. After every compaction it knows where to go on, and its knowledge is up to date. Claude's default auto-compacting loses knowledge and leaves unfinished work standing.
+- **A migration needs an overview:** In a long migration you have to keep track of what changes where. That is why I built **/show-impact**.
 
-**TLDR**
-
-- I wanted a migration to run through the weekend. The result was solid, but the run did not stay autonomous the whole time.
-- My MacBook crashed at 8 agents, and the $100 plan hit its token limit.
-- Default auto-compacting loses knowledge and stops unfinished work. I built **/compactor** to keep it going in a loop.
-- Brownfield migrations work with agents when they are planned in detail. Do not give the agent a free hand.
-- Plan the hard decisions with **/show-impact**, stay reachable from your phone, and load rules only when they are needed.
-- Next: a classifier that picks the right model per task, and part 2 of this article.
+<Note label="Part 2">This article covers phase 1. Part 2 follows once phase 2 is done, with the test strategy and what the next run changed.</Note>

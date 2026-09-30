@@ -1,0 +1,203 @@
+---
+/**
+ * Opens the images of an article in a modal when they are clicked.
+ *
+ * Every image that matches `selector` becomes a trigger, except the one whose
+ * src equals `exclude` (the hero image). The modal is a native <dialog>: it
+ * brings the focus trap, Esc to close and the backdrop, and returns the focus
+ * to the clicked image when it closes.
+ */
+type Props = {
+    /** CSS selector of the images that open the modal. */
+    selector: string;
+    /** src of an image that stays a plain image, e.g. the hero. */
+    exclude?: string;
+};
+
+const { selector, exclude = '' } = Astro.props;
+---
+
+<dialog class="lightbox" data-lightbox-dialog data-selector={selector} data-exclude={exclude} aria-label="Enlarged image">
+    <button type="button" class="lightbox-close" data-lightbox-close aria-label="Close image">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 13 13M13 3 3 13"></path></svg>
+    </button>
+    <img class="lightbox-image" data-lightbox-image alt="" />
+</dialog>
+
+<script>
+    document.addEventListener('astro:page-load', () => {
+        const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox-dialog]');
+        const image = dialog?.querySelector<HTMLImageElement>('[data-lightbox-image]') ?? null;
+        if (dialog === null || image === null) return;
+
+        const exclude = dialog.dataset.exclude ?? '';
+        const triggers = [...document.querySelectorAll<HTMLImageElement>(dialog.dataset.selector ?? '')].filter(
+            (img) => img.getAttribute('src') !== exclude
+        );
+
+        const open = (trigger: HTMLImageElement) => {
+            image.src = trigger.currentSrc || trigger.src;
+            image.alt = trigger.alt;
+            document.documentElement.classList.add('lightbox-open');
+            dialog.showModal();
+        };
+
+        for (const trigger of triggers) {
+            trigger.dataset.lightbox = '';
+            trigger.tabIndex = 0;
+            trigger.setAttribute('aria-haspopup', 'dialog');
+            trigger.addEventListener('click', () => open(trigger));
+            trigger.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                open(trigger);
+            });
+        }
+
+        // A click on the backdrop lands on the dialog itself; a click on the image closes too.
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog || event.target === image) dialog.close();
+        });
+        dialog.querySelector('[data-lightbox-close]')?.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => document.documentElement.classList.remove('lightbox-open'));
+        dialog.dataset.ready = '';
+    });
+</script>
+
+<style is:global>
+    [data-lightbox] {
+        cursor: zoom-in;
+        transition: transform 200ms ease-out;
+    }
+
+    /* Only a real pointer hovers; on touch the grown state would stick after a tap. */
+    @media (hover: hover) {
+        [data-lightbox]:hover {
+            transform: scale(1.02);
+        }
+    }
+
+    [data-lightbox]:focus-visible {
+        transform: scale(1.02);
+        outline: 2px solid rgb(var(--color-border-main));
+        outline-offset: 4px;
+    }
+
+    html.lightbox-open {
+        overflow: hidden;
+    }
+
+    .lightbox {
+        max-width: 100vw;
+        max-height: 100vh;
+        width: 100vw;
+        height: 100vh;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition:
+            opacity 150ms ease-out,
+            overlay 150ms allow-discrete,
+            display 150ms allow-discrete;
+    }
+
+    .lightbox[open] {
+        display: flex;
+        opacity: 1;
+    }
+
+    .lightbox::backdrop {
+        background: rgb(23 23 23 / 0%);
+        backdrop-filter: blur(0);
+        transition:
+            background 150ms ease-out,
+            backdrop-filter 150ms ease-out,
+            overlay 150ms allow-discrete,
+            display 150ms allow-discrete;
+    }
+
+    .lightbox[open]::backdrop {
+        background: rgb(23 23 23 / 88%);
+        backdrop-filter: blur(4px);
+    }
+
+    .lightbox-image {
+        max-width: min(94vw, 1600px);
+        max-height: 88vh;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 24px 64px rgb(0 0 0 / 45%);
+        transform: scale(0.96);
+        transition: transform 150ms ease-out;
+        cursor: zoom-out;
+    }
+
+    .lightbox[open] .lightbox-image {
+        transform: scale(1);
+    }
+
+    @starting-style {
+        .lightbox[open] {
+            opacity: 0;
+        }
+        .lightbox[open]::backdrop {
+            background: rgb(23 23 23 / 0%);
+            backdrop-filter: blur(0);
+        }
+        .lightbox[open] .lightbox-image {
+            transform: scale(0.96);
+        }
+    }
+
+    .lightbox-close {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9999px;
+        color: #f2f1ec;
+        background: rgb(242 241 236 / 12%);
+        cursor: pointer;
+    }
+
+    .lightbox-close:hover {
+        background: rgb(242 241 236 / 22%);
+    }
+
+    .lightbox-close:focus-visible {
+        outline: 2px solid #f2f1ec;
+        outline-offset: 2px;
+    }
+
+    .lightbox-close svg {
+        width: 1rem;
+        height: 1rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-lightbox],
+        [data-lightbox]:hover,
+        [data-lightbox]:focus-visible {
+            transform: none;
+        }
+
+        [data-lightbox],
+        .lightbox,
+        .lightbox::backdrop,
+        .lightbox-image {
+            transition: none;
+        }
+    }
+</style>

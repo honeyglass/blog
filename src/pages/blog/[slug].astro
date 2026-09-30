@@ -7,6 +7,8 @@ import PostPreview from '../../components/PostPreview.astro';
 import { getPublishedPosts } from '../../utils/data-utils';
 import { slugify } from '../../utils/common-utils';
 import BlogComments from '../../components/BlogComments.astro';
+import ImageLightbox from '../../components/ImageLightbox.astro';
+import Note from '../../components/Note.astro';
 
 export async function getStaticPaths() {
     const posts = await getPublishedPosts();
@@ -53,8 +55,9 @@ const { Content, remarkPluginFrontmatter } = await render(post);
             </div>
         </header>
         <div class="max-w-none prose prose-lg prose-dante sm:prose-xl">
-            <Content />
+            <Content components={{ Note }} />
         </div>
+        <ImageLightbox selector=".prose img" exclude={seo?.image?.src} />
         <div class="mt-8 flex flex-wrap items-center gap-6 text-sm justify-between sm:mt-12 sm:text-base">
             {
                 tags.length > 0 && (

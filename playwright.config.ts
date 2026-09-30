@@ -38,12 +38,8 @@ export default defineConfig({
      * explicitly, and the CLI flag wins over this.
      */
     updateSnapshots: process.env.CI ? 'none' : 'missing',
-    /*
-     * Use every core of the CI runner; locally Playwright's default of half
-     * the cores leaves room for the editor and the dev server. Fall back to
-     * '50%' if the visual project turns flaky under the full load.
-     */
-    workers: process.env.CI ? '100%' : undefined,
+    /* One worker locally to keep the machine responsive, all cores in CI. */
+    workers: process.env.CI ? '100%' : 1,
     /* Reporter to use. See https://playwright.dev/docs/test-reporters */
     reporter: 'html',
     expect: {
