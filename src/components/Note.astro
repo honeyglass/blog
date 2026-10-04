@@ -40,7 +40,8 @@ const { label } = Astro.props;
         }
     }
 
-    .note strong {
+    /* :global() also reaches bold text that comes through the slot. */
+    .note :global(strong) {
         font-weight: 600;
     }
 
