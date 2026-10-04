@@ -2,6 +2,7 @@
 title: 'First Long-Running Task in the Agent Loop'
 excerpt: 'I gave Claude a dry run of a big migration on Friday evening and wanted it to run through the weekend. The result is solid. Running fully on its own did not work, and these are the reasons.'
 publishDate: '30 September 2026'
+updatedDate: '4 October 2026'
 isFeatured: true
 tags:
   - ai
@@ -62,11 +63,11 @@ Along the way I hit problems I knew about before, but never connected to long-ru
 
 ![The /compactor loop: work, measure, ask and compact from a template, resume, and go on, ask or stop](/compactor-loop.png)
 
+<Note label="Why not /goal or /loop">I knew both, but I wanted my own solution on function hooks, so I control when to compact, what the summary keeps and when to go on. Combining it with /goal is a test for phase 2, in the next article.<br /><br /><strong>Claude Code mod:</strong> a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are low level and already reach much of Claude Code, with more in every release.</Note>
+
 Claude's default auto-compacting loses a lot of knowledge every time it runs. After compacting, an agent with an unfinished task does not continue on its own. The coordinator has to ask it to go on, and you have to teach the coordinator that.
 
 It has become a habit of mine: when a problem shows up, I think of a solution and build it. From the lessons of that Friday I built a Claude Code mod for both, the lost knowledge and the stalled agent, and called it **/compactor**. 
-
-<Note label="Claude Code mod">a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are low level and already reach much of Claude Code, with more in every release.</Note>
 
 The mod I built is deterministic, unit-tested and follows a fixed workflow. Only the generative part goes to the agent: writing the compact prompt and checking the summary. That is the split I want. Code handles what must be reliable, the model handles what needs judgment.
 
