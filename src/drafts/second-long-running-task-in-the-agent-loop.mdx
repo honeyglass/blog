@@ -1,0 +1,451 @@
+---
+title: 'Second Long-Running Task in the Agent Loop'
+excerpt: 'Working title. Phase 2 of the migration: first slim down what phase 1 added, then run the actual migration with a strategy for tests, docs and code.'
+publishDate: '1 October 2026'
+tags:
+  - ai
+  - coding-agents
+  - llm
+---
+
+<Note label="Draft">Collected notes for part 2, not yet written as an article. The numbers come from the slimming run on 1 October 2026.</Note>
+
+![Phase 2 removed 907 lines from the library of phase 1: tests shrank 5%, docs 9% and code 0.3%, with the same API and all tests green](/phase2-slim.png)
+
+## Slimming phase 1
+
+Before the actual migration, three workers slimmed down what phase 1 added to the library.
+The plan had three work packages in two waves, planned and run with `/lean-code:plan`:
+
+- Wave 1, in parallel: one worker for the tests, one for the docs. They share no file.
+- Wave 2: one worker for the source. It may adjust the test files, so it waits for the
+  test package and its commit.
+
+Every worker ran on Opus at high effort and checked its own diff with `/lean-code:check`.
+The rules for all three: the public API keeps every name, signature and behavior, and every
+behavior a test describes stays described by at least one test.
+
+## The numbers
+
+Added lines since the start of phase 1, per class:
+
+| Class  | Before slimming | After slimming |
+| :----- | --------------: | -------------: |
+| tests  |           +3565 |          +3170 |
+| docs   |           +1187 |           +762 |
+| source |           +1486 |          +1477 |
+| specs  |            +356 |           +356 |
+| total  |           +6594 |          +5765 |
+
+The three packages removed 829 added lines, 13%. The library alone, by size:
+
+- Tests: 7,810 → 7,415 lines, −5%. Against the size before phase 1 still +64%, was +73%.
+- Docs: 5,599 → 5,096 lines, −9%. Still +24%, was +36%. This count includes the agent guide
+  of the library, moved into an archive.
+- Code: 3,063 → 3,054 lines, −0.3%. Still +51%, as before.
+
+Checks after the run: 348 of 348 unit tests, lint, and 48 of 48 e2e tests green.
+
+## What each package removed
+
+- Tests: tests that checked a behavior another test already checks were removed or merged
+  into that test. Pairs that ran the same steps for two functions became one table. Runtime
+  checks for cases the types rule out are gone.
+- Docs: option tables, return values and examples that restate the types became links to the
+  types. Each fact now stands in one place. The README is the overview and links into the docs.
+- Source: three internal steps that changed nothing. Every other helper has a caller.
+
+## Why the slimming removed so little
+
+Against what phase 1 added, the three packages took back only about a sixth:
+
+| Class | Phase 1 added | Slimming removed | Taken back |
+| :---- | ------------: | ---------------: | ---------: |
+| tests |        +3,301 |             −395 |       12 % |
+| docs  |        +1,488 |             −503 |       34 % |
+| code  |        +1,041 |               −9 |        1 % |
+| total |        +5,830 |             −907 |       16 % |
+
+The plan itself ruled out the big levers. Every export kept its behavior, every behavior a test
+described stayed described, and `specs/` was frozen. So the workers could only remove
+duplicates. Nobody asked whether phase 1 needed its new behavior at all: it built two new
+modules (a factory with 224 lines, a load module with 231), and the rules protected both, with
+their tests and docs. A real cut needs that question per behavior: does a store in the
+migration need it?
+
+## The cut that worked: legacy files
+
+The big drop came after the run, from files that no longer had a reader. They had been carried
+along and committed again and again, so every agent read them and kept them in step:
+
+- **Specs:** four spec files, 3,765 lines, written in January and updated by phase 1. They
+  restated the types and repeated README and `docs/`. Removed in one commit, and the five
+  mentions in the migration plan went with them. Docs of the library: 5,599 → 1,331 lines
+  (−76 %), below their size before phase 1 (4,111). Later the second core library lost its
+  specs the same way: nine files, 5,176 lines, and three links that pointed at them.
+- **Agent guide of the library:** a `CLAUDE.md` with 42 lines that loaded on every session
+  and still named an option that no longer exists. Emptied, its text archived as the source of
+  a skill that loads on demand.
+- **Project instructions:** `.claude/CLAUDE.md` forced a workflow skill before every plan.
+  Emptied.
+- **Plans:** 17 plan files of an earlier proxy feature, 14 of them done, 3 never started and no
+  longer needed. All removed.
+- **Untracked leftovers:** traces, coverage reports, logs, old reports and drafts, about 630 MB
+  in the working tree. Removed after a table of what each one was.
+- **Memory:** about 150 notes in six memory folders, checked by four agents against git and the
+  paths they name. About 85 were stale: "not committed" for work long pushed, deleted paths,
+  renamed skills. Updated, shortened or deleted.
+
+## Context hygiene
+
+Stale context grows in the same way code does, and an agent treats it as truth. The legacy
+files were the largest part, but phase 2 found the same problem in smaller places:
+
+- **Throwaway tests:** a test that checked a suspicion once stays in the repository, and its
+  result stays in the commit message. A later agent reads both as behavior someone relies on.
+  The result of such a check now goes into the report only, so it neither grows the history
+  nor misleads the next agent.
+- **Plan IDs in names:** seven tests of phase 1 were named `T10:` to `T17:` after the test list
+  of the plan. The ID means something only to a reader of the plan, and a later agent goes
+  looking for that plan. They are gone, together with nine older names `T1:` to `T9:`, eight
+  comments and the ID of a review rule in an e2e comment.
+
+### A report from another project
+
+A developer described the same symptom in another project: the agent grew more erratic from
+session to session, although the requests got simpler and cleaner. The tasks were not the
+cause, and neither was the number of tasks per session.
+
+The project built one idea three times in the same repository. V1 was simple but not enough.
+V2 replaced the LLM with algorithms and grew too much code to maintain. V3 went back to the
+LLM to keep the code small. Each version started with a fresh plan that ruled out the old
+versions and linked none of them. The code of the old version was deleted, its plans stayed,
+for later questions about earlier ideas.
+
+The agent found them anyway. To avoid old mistakes it read every old plan, turned old
+problems into new rules even after the old rules were deleted, and asked about edge cases
+that belonged to earlier versions. During the implementation the plan grew tenfold, and in
+the end too many incompatible approaches had to fit into one release.
+
+The cause was the history. Several tools kept their own: a planning plugin, the memory of
+Claude Code, even an add-on for short commit messages. And one repository held several
+different implementations of the same idea. A human can ignore an old plan on purpose; an
+agent with several history systems does not.
+
+### What I take from it
+
+- An agent reads what it can find, not what a plan links. "Ignore the old plans" does not hold
+  while the plans lie where the agent searches.
+- What is done leaves the working tree. Git keeps the history for the day I need it.
+- Every place that keeps history needs a cleanup: plans, memory notes, rules, todo files,
+  commit messages, test names.
+- Part of it belongs at write time, not in a cleanup: a hook that denies a plan ID in a test
+  name or comment, and the rule that a throwaway test is deleted after it ran.
+
+### Regular jobs in `/os:update`
+
+Housekeeping has to run on a schedule, not once. Planned for the weekly `/os:update`:
+
+- Find stale plans in `.claude/plans/`, `docs/plannings/` and `~/.claude/plans/`, and stale
+  memory notes in the home directory and in every repository under `~/Projects`. Check each
+  against the git history and the paths it names, list the findings with their evidence, and
+  ask per finding whether to remove or update it. The job never deletes on its own.
+- Check the memory separately: nothing invalidates a memory note when the configuration it
+  describes changes.
+- Run `/doctor` inside a session, since only there it checks the configuration: unused
+  plugins, stale permission rules, the skill listing budget. Add what it misses, such as a
+  marketplace entry whose files are gone.
+
+## The machine almost crashed again
+
+In phase 1, parallel e2e runs crashed the machine, so only one e2e run may go at a time. In
+phase 2 it almost happened again, this time without a second e2e run. The worker of the Role
+store checked its acceptance points by hand: through `chrome-devtools-mcp` it attached to my
+running Chrome and opened an isolated context there. Memory rose to about 14 GB on a machine
+with 16 GB.
+
+Measured a few minutes later, after a Chrome restart:
+
+- Chrome: 36 renderer processes, one per tab and 8 for extensions, 120 to 240 MB each, about
+  5.8 GB together. After a restart Chrome loads every restored tab at once.
+- Seven Claude sessions: 260 to 350 MB each, about 2 GB.
+- The dev server (`nx serve`): 1.6 GB.
+- The terminal (cmux): 681 MB, of which 412 MB compressed, with a peak of 1.46 GB in five days.
+- Wired memory of the system: about 5.2 GB.
+
+Each part alone is fine. Together they leave no room for one more browser.
+
+What changed:
+
+- No agent opens a browser of its own any more: no `chrome-devtools` tools, no manual check in
+  Chrome. Errors are found by unit tests, lint, build and the e2e run. I do the manual check on
+  the dev server myself.
+- The e2e run reuses my dev server on port 4200 instead of starting its own
+  (`reuseExistingServer`).
+- Before every Go for an e2e run, the coordinator checks the free memory and that no other test
+  run is going.
+- Planned for lean-code, both deterministic: a hook that denies the `chrome-devtools` tools to
+  workers, and a hook that checks `memory_pressure` before every `nx e2e` and starts the run
+  only when enough memory is free.
+
+Not explained yet: which process took the memory up to 14 GB. The measurement came after the
+spike, so it shows the base load, not the peak.
+
+## Throwaway tests and real tests
+
+While the agents migrated the stores, each one wrote tests to check its own work. Many of them
+checked a suspicion, not a behavior: "does the page send two GETs?", "is nothing sent without
+the role?", "what does a remove of an unknown id do?". Every such check stayed in the repository
+as a test, and the test count grew with every question an agent once had.
+
+The fix is to tell two kinds of tests apart while they are written:
+
+- A throwaway test checks a suspicion or an edge case. The agent writes it, runs it, reports the
+  result, and deletes it. The result goes into the report, not into a commit message or a doc, so
+  it neither grows the history nor misleads a later agent. If the question comes up again, an
+  agent checks it again.
+- A real test protects behavior someone relies on: a load fills the list, a save sends the right
+  request, an error keeps the old list. Only these stay.
+
+In this run a reviewer sorted the 32 tests the store packages had added: 23 real, 7 throwaway,
+2 borderline. The 9 throwaway and borderline ones went out again, and with them a line in a test
+config that only one of them needed.
+
+### Tests that only look like protection
+
+Two more kinds of tests grew the count without guarding anything:
+
+- **A second level.** Unit tests for load, add and delete of a store whose e2e spec already
+  shows the list, adds a row and deletes it from the user's side. The rule "test a behavior on
+  one level only" was in the agent's context; nobody looked into the e2e specs before writing.
+  A second review removed three more such tests.
+- **Internal fields.** Tests asserted `store.entityMap()[uuid]`, a building block that the
+  entity feature makes public although no page reads it. Such a test goes green while the page
+  is wrong, when the list the page reads comes from somewhere else, and red while the page is
+  right, when the store stops using that feature. It guards nothing and breaks on every
+  refactor.
+
+The second kind copied itself: the first worker wrote it, and the brief for the next package
+named that spec as the pattern. A reference file in a brief has to be checked against the rules
+before it is handed on.
+
+A general fix behind both: keep the public surface to what callers use. When a part only
+composes the public API, it stays private, and a test cannot read it in the first place.
+
+### Finding throwaway tests across the whole repository
+
+The store packages were only one corner. Afterwards I let agents go through every unit test of
+the app: 92 spec files, about 24,000 lines, e2e specs left out as candidates and read only as a
+reference. The strategy aimed at few tokens and a result I can trust:
+
+1. A script first, without a model: it lists tests that read internal fields and test names
+   that sound like a suspicion ("twice", "unknown", "does not send").
+2. Four Sonnet subagents at medium effort, read only, one per area of the code. Each sorted its
+   candidates into five categories and wrote down the reason, the context and the test or caller
+   that makes it redundant.
+3. One Opus agent checked every candidate adversarially: its job was to prove that a test must
+   stay.
+
+| Category | Meaning | Removed |
+| :-- | :-- | --: |
+| A | Suspicion: checked once, nobody relies on it | 2 |
+| B | Second level: an e2e spec already covers the journey | 2 |
+| C | Internal: reads a member no app code reads | 5 |
+| D | Inner part again: tests a part inside another instead of mocking it | 4 |
+| E | Duplicate: another unit test checks the same | 58 |
+
+The subagents read 1,346 tests and found 83 candidates. The verifier kept 12 of them and
+proved four claims wrong, for example a field said to have no reader that a page reads after
+all. One subagent had read only the names of most of its 727 tests: fast, but blind to
+duplicates that show only in the body. The rest were mostly plain duplicates, not exotic cases.
+
+I did not decide from a table. The result became a page with one box per test: its code, the
+reason, the context, the test it duplicates, a checkbox and a field to ask Claude about that one
+test. Going through it showed the next problem: some tests marked to go test internals that
+matter and have no public way in.
+
+<Note label="Image">Reference: `src/drafts/review-page-reference.png`, the review page next to the
+coordinator session. Rebuild it for the article in English and with made-up content (no project
+name, no paths or code from the client project), but keep the look: the filter row with the
+categories A to E and api/internals, the tally "raus · bleiben", and one test box with category,
+reason, context, relation, the code in red and the checkbox. Then move it to `public/` and
+reference it here.</Note>
+
+### API tests and internals tests
+
+So the tests got a second split, in the file name: `name.api.spec.ts` tests what a caller uses,
+`name.internals.spec.ts` tests internals that matter. The line between them took four rounds
+of questions from the workers before it held:
+
+- Public is what callers outside the library use, not what the index happens to export. One
+  library exported 55 values and 70 types that nothing outside it imports.
+- A test is api when it checks behavior a caller reaches, even if it calls the function directly
+  instead of through the factory the callers use.
+- A block goes by the behavior it is named after; a helper that a test uses to set up or read
+  does not decide.
+
+| Library | Tests | api | internals |
+| :-- | --: | --: | --: |
+| request library | 350 | 315 | 35 |
+| URL-state library | 761 | 262 | 499 |
+
+No test changed in the split; the full list of test names was the same before and after. If the
+internals run only on demand, the normal run tests 577 instead of 1,111. On demand means: when
+an api test fails, when a bug is reported, or when a change touches what an internals test
+covers. That mechanism is not built yet; today jest still runs both.
+
+Some tests should not exist at all for a part that e2e covers from the user's side, such as
+pages and stores. Planned: a project file with globs where no agent writes a unit test, and a
+command that removes the existing ones after a look at the list.
+
+### Results instead of rejections
+
+The same review showed tests that wrapped library calls in `try`, `.catch` or `try/finally`.
+The fix belonged in the libraries, not in the tests: every public function that returns a
+promise now resolves `{ value, error }` and never rejects, in both core libraries alike. Each
+library got its own copy of the `$try` helper, because a core library depends on nothing outside
+it; borrowing the app's helper had closed a dependency cycle.
+
+- Programmer errors (a wrong key, a read-only value) resolve too, and the library logs them once,
+  so the 92 of 100 callers that ignore the result still show them in the console.
+- Synchronous throws stay synchronous where the caller takes no promise, such as a call inside a
+  computed signal. The rule for `$try` now says only that, without naming a framework: read the
+  caller to find out.
+- Only 8 of the 100 callers of the URL-state library had to change; the request library already
+  resolved results and needed no caller change.
+
+## Lean-code bugs the run found
+
+The plugin that was meant to keep the run lean had its own share of bugs:
+
+- **One invalid hook switched the plugin off.** A second `tool.call` hook without a matcher fails
+  validation, so lean-code did not load in any session started after that edit: no ledger, no
+  file claims, no heartbeats, no rule delivery. Nothing said so; it showed only as workers that
+  "had not started". Plugin changes need `claude plugin validate` before a session loads them.
+- **The coordinator still counted its workers' lines.** The fix from the slimming run did not
+  hold: after nearly every package the coordinator got a check prompt for tests a worker had
+  written under a brief that asked for them.
+- **Plugin code sits in a protected path.** `~/.claude/**` always goes to the auto-mode
+  classifier, even with an allow rule, so it blocked the coordinator and two workers as
+  self-modification. The fix is to move the source out of `~/.claude`.
+- **A new tool needs a new session.** `check_plan` did not exist in the coordinator session
+  that started before it was added, and nothing said why.
+- **The coordinator wrote code itself.** It started on the memory hooks instead of starting a
+  worker, against its own rule. That should be a hook, not a rule.
+
+## Other findings and ideas
+
+- **Questions go through the coordinator.** I follow only the coordinator, often from the
+  phone. Workers that asked in their own tab waited for hours. The one exception is a permission
+  decision, which only I can give; that one should reach the phone too.
+- **Remote Control needs a Mac that stays awake.** With Remote Control I can
+  talk to Claude from the phone, but that brings a new problem: when I am away, the Mac goes
+  idle and then to sleep, and the session stops with it. So the Mac needs a way to stay awake,
+  either with a simple trick such as the built-in `caffeinate` command or with one of the tools
+  from the App Store that do the same.
+- **Every lean-code session should reach the phone.** During a long run I was away, and the
+  worker sessions did not show up in the Claude app. Both workers waited for my dev mode
+  confirmation until I was back at the computer. lean-code will start every session it opens
+  with Remote Control, behind an option that is off by default, and name each one by a single
+  pattern: `⚡ <folder> · <role> · <name>`, such as `⚡ mac-manager · worker · wp-1`. The ⚡ marks a
+  lean-code session, and the folder keeps two groups in different repositories apart.
+- **The dev server's watcher stops.** In almost every package it stopped noticing changes, once
+  while a worker reported "done" on code that did not compile. The coordinator now compares the
+  last build time with the newest edit before every e2e Go and restarts the server if needed.
+- **A run lock by message is fragile.** It held because the coordinator checked memory, other
+  runs and the dev server every time. A tool that takes and frees the lock would hold without
+  that discipline.
+- **Workers stay out of the git index.** Two workers staged deletions by mistake. Only the
+  coordinator commits, so a worker needs no `git add` at all.
+- **Playwright as the agent's browser.** Instead of driving my Chrome through a devtools MCP,
+  a Playwright run could log in and switch on the mocks through the existing e2e fixtures, and
+  then leave a light headless page open for the agent to click through. Not explored yet.
+- **Form uploads in the request library.** The one upload still uses `HttpClient`. One `form`
+  option for all three primitives, turned into `FormData` in the single place that builds a
+  request, would bring it onto the same path as every other form.
+
+## Where phase 2 stands
+
+The merge request of the migration branch against `develop`, as of 2 October 2026, 08:37
+(`e3b869771`, 57 commits): 177 files changed, +11,600 and −6,331 lines.
+
+| Class  | Added   | Removed |
+| :----- | ------: | ------: |
+| tests  |  +4,991 |    −302 |
+| docs   |  +3,811 |  −3,720 |
+| source |  +2,798 |  −2,309 |
+| total  | +11,600 |  −6,331 |
+
+This is the result of phase 2 so far. The next steps continue on the same branch, and I will
+compare against these numbers.
+
+### One day later: as many lines out as in
+
+The same merge request on 3 October 2026, 07:14 (`1283dc0fd`, 65 commits): 244 files changed,
++12,898 and −12,481 lines. The branch now removes almost as many lines as it adds: net +417,
+down from +5,269 the day before. Moved files count once, not as a delete plus an add.
+
+| Class  | Added, 2 Oct | Removed, 2 Oct | Added, 3 Oct | Removed, 3 Oct |
+| :----- | -----------: | -------------: | -----------: | -------------: |
+| tests  |       +4,991 |           −302 |       +6,074 |         −1,186 |
+| docs   |       +3,811 |         −3,720 |       +3,845 |         −8,933 |
+| source |       +2,798 |         −2,309 |       +2,979 |         −2,362 |
+| total  |      +11,600 |         −6,331 |      +12,898 |        −12,481 |
+
+Most of the change came from the docs: the specification files of the URL-state library went
+out in one commit. The tests grew by about a thousand lines, while their specs were split into
+API tests and internals tests.
+
+Even is not the goal. In the next step I want the added lines down further, so that the branch
+removes more than it adds.
+
+Before the merge I asked the team whether the app works the same as before. I had written that I
+had tested it by hand myself and that all unit and e2e tests pass. Still, everyone tested it by
+hand once more, and the answer was:
+
+> I haven't noticed any issues on my side. The app is working fine.
+
+<Note label="Note">Green tests and my own manual check did not replace the team's check: everyone
+still tested by hand. Worth asking what the team would need to trust the tests alone.</Note>
+
+## What I learned
+
+- The growth sits in the tests, not in the source. There are still more than two test lines
+  for each source line.
+- Rules that protect every behavior also protect every behavior nobody needs.
+- The plan had a gap: five test files belonged to no package.
+- Packages that own the same files must be committed between the waves.
+- Prefer a deterministic hook over a classifier, and a classifier over a skill.
+
+## What changed in lean-code
+
+Found during the run, fixed the same day:
+
+- The ledger took `HEAD` as the base whenever another git process held the index lock, and then
+  counted work from before the task. It now tries again and otherwise writes no line.
+- `request.spec.md` counted as a test. A file now counts as a test only when it is also code.
+- The coordinator counted the files of its workers. It now leaves out what it handed over.
+- A new tool `check_plan` lists files beside the planned ones that no package owns, before the
+  Go.
+- `spawn_worker` refuses a file a closed worker left uncommitted, so each wave's commit holds
+  only its own packages.
+
+## Still open
+
+- Sandboxes for working with Claude: dig deeper into them in phase 2. High priority.
+- The duplicated `load()`, `abort()` and setup logic of two functions: a shared helper would be
+  a refactor, not a cut.
+- Keep the lean-code rules in the context of every session: a hook checks which rules the
+  context holds and loads the missing ones.
+- Load skills on demand through a classifier instead of standing rules, and ask all plugin
+  questions in one classifier request instead of one request per plugin.
+- A lean-code rule for throwaway tests, so an agent deletes a verification test after it ran.
+- Find out which process drives memory to 14 GB during a browser check: measure during the
+  spike, not after it.
+- Finish the two memory hooks in lean-code: the `memory_pressure` check before every `nx e2e`
+  runs, the deny of `chrome-devtools` tools for workers has to be rebuilt inside the existing
+  hook.
+- Fix the lean-code bugs above: validate before load, the coordinator's ledger, the protected
+  path, a hook that keeps the coordinator from writing code.
+- The chart above still counts the specs in the docs (5,096 lines). Decide whether their
+  removal counts as part of the slimming or gets its own bar.
