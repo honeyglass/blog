@@ -5,7 +5,7 @@
     "tabWidth": 4,
     "overrides": [
         {
-            "files": ["*.md", "*.mdx", "*.yaml"],
+            "files": ["*.md", "*.mdx", "*.yaml", "*.yml"],
             "options": {
                 "tabWidth": 2
             }
