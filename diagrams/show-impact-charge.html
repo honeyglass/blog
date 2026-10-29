@@ -1,284 +1,283 @@
 <!doctype html>
 <html>
-    <head>
-        <meta charset="utf-8" />
-        <link
-            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-            rel="stylesheet"
-        />
-        <style>
-            :root {
-                --ground: #0e1116;
-                --surface: #151a21;
-                --ink: #e5e9ef;
-                --muted: #9aa4b2;
-                --line: #2a323d;
-                --code-bg: #11161c;
-                --accent: #7aa2ff;
-                --accent-ink: #0e1116;
-                --add: #3fb950;
-                --del: #ff6b6b;
-                --me-bg: #1a2438;
-                --me-line: #2d3f66;
-                --coord-bg: #1a1f27;
-                --coord-line: #2a323d;
-                --hl-keyword: #c792ea;
-                --hl-string: #7fd1c7;
-                --hl-comment: #7d8896;
-                --hl-title: #82aaff;
-                --hl-type: #f78c6c;
-                --hl-attr: #89ddff;
-                --num: #5f6b7a;
-                --add-row: #0d2a16;
-                --del-row: #3a1216;
-            }
-            * {
-                box-sizing: border-box;
-            }
-            html,
-            body {
-                margin: 0;
-                width: 1600px;
-                height: 900px;
-                overflow: hidden;
-                background: var(--ground);
-                color: var(--ink);
-                font:
-                    16px/1.5 'IBM Plex Sans',
-                    system-ui,
-                    sans-serif;
-            }
-            .wrap {
-                padding: 56px 70px;
-                height: 900px;
-                display: flex;
-                flex-direction: column;
-            }
-            .cmd {
-                font:
-                    600 22px 'IBM Plex Mono',
-                    monospace;
-                color: var(--accent);
-            }
-            h1 {
-                font-size: 32px;
-                font-weight: 600;
-                margin: 8px 0 26px;
-                line-height: 1.2;
-            }
-            .cols {
-                flex: 1;
-                min-height: 0;
-                display: grid;
-                grid-template-columns: 1fr 400px;
-                grid-template-rows: 1fr 1fr;
-                gap: 18px 24px;
-            }
-            figure {
-                margin: 0;
-                background: var(--surface);
-                border: 1px solid var(--line);
-                border-radius: 10px;
-                overflow: hidden;
-                display: flex;
-                flex-direction: column;
-            }
-            .main {
-                grid-row: 1/3;
-            }
-            .cap {
-                padding: 11px 20px;
-                border-bottom: 1px solid var(--line);
-                font-weight: 600;
-                font-size: 17px;
-            }
-            pre {
-                margin: 0;
-                background: var(--code-bg);
-                padding: 12px 0;
-                flex: 1;
-            }
-            .main pre {
-                border-bottom: 1px solid var(--line);
-            }
-            code {
-                display: block;
-                font:
-                    16.5px/1.6 'IBM Plex Mono',
-                    monospace;
-                color: var(--ink);
-            }
-            .side code {
-                font-size: 15px;
-            }
-            .l {
-                display: block;
-                white-space: pre;
-                padding-inline: 20px;
-            }
-            .l.add {
-                background: var(--add-row);
-            }
-            .l.del {
-                background: var(--del-row);
-            }
-            .n {
-                display: inline-block;
-                width: 3ch;
-                margin-right: 1.5ch;
-                text-align: right;
-                color: var(--num);
-            }
-            .s {
-                display: inline-block;
-                width: 2ch;
-                font-weight: 700;
-            }
-            .add .n,
-            .add .s {
-                color: var(--add);
-            }
-            .del .n,
-            .del .s {
-                color: var(--del);
-            }
-            .gap {
-                display: block;
-                padding-inline: 20px;
-                color: var(--muted);
-                font-size: 20px;
-                line-height: 1;
-                letter-spacing: 2px;
-            }
-            .k {
-                color: var(--hl-keyword);
-            }
-            .t {
-                color: var(--hl-type);
-            }
-            .f {
-                color: var(--hl-title);
-            }
-            .a {
-                color: var(--hl-attr);
-            }
-            .c {
-                color: var(--hl-comment);
-                font-style: italic;
-            }
-            .str {
-                color: var(--hl-string);
-            }
-            .chat {
-                padding: 12px 20px 14px;
-                display: grid;
-                gap: 8px;
-            }
-            .msg {
-                border: 1px solid var(--coord-line);
-                background: var(--coord-bg);
-                border-radius: 8px;
-                padding: 8px 14px;
-                font-size: 16px;
-                line-height: 1.45;
-            }
-            .msg.me {
-                background: var(--me-bg);
-                border-color: var(--me-line);
-            }
-            .meta {
-                font-size: 12.5px;
-                color: var(--muted);
-                font-weight: 600;
-                display: block;
-                margin-bottom: 2px;
-            }
-            .composer {
-                display: flex;
-                gap: 10px;
-                align-items: center;
-            }
-            .ta {
-                flex: 1;
-                border: 1px solid var(--line);
-                border-radius: 6px;
-                padding: 9px 12px;
-                color: var(--muted);
-            }
-            .btn {
-                border-radius: 6px;
-                padding: 8px 18px;
-                background: var(--accent);
-                color: var(--accent-ink);
-                font-weight: 500;
-            }
-            .legend {
-                display: flex;
-                gap: 28px;
-                margin: -14px 0 20px;
-                font:
-                    15px 'IBM Plex Mono',
-                    monospace;
-                color: #9aa4b2;
-            }
-            .legend b {
-                font-weight: 700;
-                margin-right: 6px;
-            }
-            .lg-del {
-                color: #ff6b6b;
-            }
-            .lg-add {
-                color: #3fb950;
-            }
-            .lg-why {
-                color: #7d8896;
-            }
-            code {
-                font-size: 15.5px !important;
-                line-height: 1.5 !important;
-            }
-        </style>
-    </head>
-    <body>
-        <div class="wrap">
-            <div class="cmd">/show-impact</div>
-            <h1>See what a change will do before it is made</h1>
-            <div class="legend">
-                <span><b class="lg-del">-</b> real code from the file</span
-                ><span><b class="lg-add">+</b> planned, in plain words</span
-                ><span><b class="lg-why">⟶</b> why this line exists</span
-                ><span><b class="lg-why">⋯</b> lines left out</span>
+  <head>
+    <meta charset="utf-8" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ground: #0e1116;
+        --surface: #151a21;
+        --ink: #e5e9ef;
+        --muted: #9aa4b2;
+        --line: #2a323d;
+        --code-bg: #11161c;
+        --accent: #7aa2ff;
+        --accent-ink: #0e1116;
+        --add: #3fb950;
+        --del: #ff6b6b;
+        --me-bg: #1a2438;
+        --me-line: #2d3f66;
+        --coord-bg: #1a1f27;
+        --coord-line: #2a323d;
+        --hl-keyword: #c792ea;
+        --hl-string: #7fd1c7;
+        --hl-comment: #7d8896;
+        --hl-title: #82aaff;
+        --hl-type: #f78c6c;
+        --hl-attr: #89ddff;
+        --num: #5f6b7a;
+        --add-row: #0d2a16;
+        --del-row: #3a1216;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1600px;
+        height: 900px;
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font:
+          16px/1.5 'IBM Plex Sans',
+          system-ui,
+          sans-serif;
+      }
+      .wrap {
+        padding: 56px 70px;
+        height: 900px;
+        display: flex;
+        flex-direction: column;
+      }
+      .cmd {
+        font:
+          600 22px 'IBM Plex Mono',
+          monospace;
+        color: var(--accent);
+      }
+      h1 {
+        font-size: 32px;
+        font-weight: 600;
+        margin: 8px 0 26px;
+        line-height: 1.2;
+      }
+      .cols {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        grid-template-rows: 1fr 1fr;
+        gap: 18px 24px;
+      }
+      figure {
+        margin: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .main {
+        grid-row: 1/3;
+      }
+      .cap {
+        padding: 11px 20px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 600;
+        font-size: 17px;
+      }
+      pre {
+        margin: 0;
+        background: var(--code-bg);
+        padding: 12px 0;
+        flex: 1;
+      }
+      .main pre {
+        border-bottom: 1px solid var(--line);
+      }
+      code {
+        display: block;
+        font:
+          16.5px/1.6 'IBM Plex Mono',
+          monospace;
+        color: var(--ink);
+      }
+      .side code {
+        font-size: 15px;
+      }
+      .l {
+        display: block;
+        white-space: pre;
+        padding-inline: 20px;
+      }
+      .l.add {
+        background: var(--add-row);
+      }
+      .l.del {
+        background: var(--del-row);
+      }
+      .n {
+        display: inline-block;
+        width: 3ch;
+        margin-right: 1.5ch;
+        text-align: right;
+        color: var(--num);
+      }
+      .s {
+        display: inline-block;
+        width: 2ch;
+        font-weight: 700;
+      }
+      .add .n,
+      .add .s {
+        color: var(--add);
+      }
+      .del .n,
+      .del .s {
+        color: var(--del);
+      }
+      .gap {
+        display: block;
+        padding-inline: 20px;
+        color: var(--muted);
+        font-size: 20px;
+        line-height: 1;
+        letter-spacing: 2px;
+      }
+      .k {
+        color: var(--hl-keyword);
+      }
+      .t {
+        color: var(--hl-type);
+      }
+      .f {
+        color: var(--hl-title);
+      }
+      .a {
+        color: var(--hl-attr);
+      }
+      .c {
+        color: var(--hl-comment);
+        font-style: italic;
+      }
+      .str {
+        color: var(--hl-string);
+      }
+      .chat {
+        padding: 12px 20px 14px;
+        display: grid;
+        gap: 8px;
+      }
+      .msg {
+        border: 1px solid var(--coord-line);
+        background: var(--coord-bg);
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      .msg.me {
+        background: var(--me-bg);
+        border-color: var(--me-line);
+      }
+      .meta {
+        font-size: 12.5px;
+        color: var(--muted);
+        font-weight: 600;
+        display: block;
+        margin-bottom: 2px;
+      }
+      .composer {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .ta {
+        flex: 1;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 9px 12px;
+        color: var(--muted);
+      }
+      .btn {
+        border-radius: 6px;
+        padding: 8px 18px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 500;
+      }
+      .legend {
+        display: flex;
+        gap: 28px;
+        margin: -14px 0 20px;
+        font:
+          15px 'IBM Plex Mono',
+          monospace;
+        color: #9aa4b2;
+      }
+      .legend b {
+        font-weight: 700;
+        margin-right: 6px;
+      }
+      .lg-del {
+        color: #ff6b6b;
+      }
+      .lg-add {
+        color: #3fb950;
+      }
+      .lg-why {
+        color: #7d8896;
+      }
+      code {
+        font-size: 15.5px !important;
+        line-height: 1.5 !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="cmd">/show-impact</div>
+      <h1>See what a change will do before it is made</h1>
+      <div class="legend">
+        <span><b class="lg-del">-</b> real code from the file</span
+        ><span><b class="lg-add">+</b> planned, in plain words</span
+        ><span><b class="lg-why">⟶</b> why this line exists</span
+        ><span><b class="lg-why">⋯</b> lines left out</span>
+      </div>
+      <div class="cols">
+        <figure class="main">
+          <div class="cap">payments/charge.ts · charge() becomes idempotent</div>
+          <pre><code><span class="l "><span class="n">18</span><span class="s"> </span><span class="k">export async function</span> <span class="f">charge</span>(<span class="a">order</span>: <span class="t">Order</span>): <span class="t">Promise</span>&lt;<span class="t">Receipt</span>&gt; {</span><span class="gap"><span class="n">⋯</span></span><span class="l del"><span class="n">31</span><span class="s">-</span>  <span class="k">const</span> receipt = <span class="k">await</span> gateway.<span class="f">charge</span>(order.total);</span><span class="l add"><span class="n">31</span><span class="s">+</span>  <span class="k">const</span> key = <span class="f">idempotencyKey</span>(order)          <span class="c">⟶ same order, same key</span></span><span class="l add"><span class="n">32</span><span class="s">+</span>  <span class="k">when</span> order.total <span class="k">is</span> 0 → <span class="k">give back</span> an empty receipt <span class="c">⟶ free orders never reach the gateway</span></span><span class="l add"><span class="n">33</span><span class="s">+</span>  <span class="k">when</span> receipts.<span class="f">knows</span>(key) → <span class="k">give back</span> that receipt <span class="c">⟶ so a retry never charges twice</span></span><span class="l add"><span class="n">34</span><span class="s">+</span>  <span class="k">const</span> receipt = <span class="k">charge</span> gateway(order.total) <span class="k">with</span> key <span class="c">⟶ the gateway knows the retry</span></span><span class="l add"><span class="n">35</span><span class="s">+</span>  <span class="k">on</span> gateway.<span class="f">says</span>(409) → <span class="k">fetch</span> the existing charge <span class="c">⟶ it went through, only save() failed</span></span><span class="l "><span class="n">36</span><span class="s"> </span>  <span class="k">await</span> receipts.<span class="f">save</span>(receipt);            <span class="c">// can fail after the charge</span></span><span class="gap"><span class="n">⋯</span></span><span class="l "><span class="n">52</span><span class="s"> </span>  } <span class="k">catch</span> (error) {</span><span class="l del"><span class="n">53</span><span class="s">-</span>    <span class="k">throw</span> error;</span><span class="l add"><span class="n">53</span><span class="s">+</span>    <span class="k">when</span> error <span class="k">is</span> <span class="t">Conflict</span> → <span class="k">give back</span> gateway.<span class="f">find</span>(key) <span class="c">⟶ 409 means it is already paid</span></span><span class="l add"><span class="n">54</span><span class="s">+</span>    <span class="k">when</span> error <span class="k">is</span> <span class="t">Timeout</span> → <span class="k">try again</span> up to 3×, <span class="k">wait</span> longer each time <span class="c">⟶ the gateway is slow at night</span></span><span class="l add"><span class="n">55</span><span class="s">+</span>    <span class="k">otherwise</span> <span class="k">fail</span> <span class="k">as before</span> <span class="c">⟶ no new error paths</span></span><span class="l "><span class="n">56</span><span class="s"> </span>  }</span><span class="gap"><span class="n">⋯</span></span></code></pre>
+          <div class="chat">
+            <div class="msg">
+              <span class="meta">Claude</span>The gateway can charge and save() can still fail. The
+              retry then finds no receipt. Should it ask the gateway for the charge by its key?
             </div>
-            <div class="cols">
-                <figure class="main">
-                    <div class="cap">payments/charge.ts · charge() becomes idempotent</div>
-                    <pre><code><span class="l "><span class="n">18</span><span class="s"> </span><span class="k">export async function</span> <span class="f">charge</span>(<span class="a">order</span>: <span class="t">Order</span>): <span class="t">Promise</span>&lt;<span class="t">Receipt</span>&gt; {</span><span class="gap"><span class="n">⋯</span></span><span class="l del"><span class="n">31</span><span class="s">-</span>  <span class="k">const</span> receipt = <span class="k">await</span> gateway.<span class="f">charge</span>(order.total);</span><span class="l add"><span class="n">31</span><span class="s">+</span>  <span class="k">const</span> key = <span class="f">idempotencyKey</span>(order)          <span class="c">⟶ same order, same key</span></span><span class="l add"><span class="n">32</span><span class="s">+</span>  <span class="k">when</span> order.total <span class="k">is</span> 0 → <span class="k">give back</span> an empty receipt <span class="c">⟶ free orders never reach the gateway</span></span><span class="l add"><span class="n">33</span><span class="s">+</span>  <span class="k">when</span> receipts.<span class="f">knows</span>(key) → <span class="k">give back</span> that receipt <span class="c">⟶ so a retry never charges twice</span></span><span class="l add"><span class="n">34</span><span class="s">+</span>  <span class="k">const</span> receipt = <span class="k">charge</span> gateway(order.total) <span class="k">with</span> key <span class="c">⟶ the gateway knows the retry</span></span><span class="l add"><span class="n">35</span><span class="s">+</span>  <span class="k">on</span> gateway.<span class="f">says</span>(409) → <span class="k">fetch</span> the existing charge <span class="c">⟶ it went through, only save() failed</span></span><span class="l "><span class="n">36</span><span class="s"> </span>  <span class="k">await</span> receipts.<span class="f">save</span>(receipt);            <span class="c">// can fail after the charge</span></span><span class="gap"><span class="n">⋯</span></span><span class="l "><span class="n">52</span><span class="s"> </span>  } <span class="k">catch</span> (error) {</span><span class="l del"><span class="n">53</span><span class="s">-</span>    <span class="k">throw</span> error;</span><span class="l add"><span class="n">53</span><span class="s">+</span>    <span class="k">when</span> error <span class="k">is</span> <span class="t">Conflict</span> → <span class="k">give back</span> gateway.<span class="f">find</span>(key) <span class="c">⟶ 409 means it is already paid</span></span><span class="l add"><span class="n">54</span><span class="s">+</span>    <span class="k">when</span> error <span class="k">is</span> <span class="t">Timeout</span> → <span class="k">try again</span> up to 3×, <span class="k">wait</span> longer each time <span class="c">⟶ the gateway is slow at night</span></span><span class="l add"><span class="n">55</span><span class="s">+</span>    <span class="k">otherwise</span> <span class="k">fail</span> <span class="k">as before</span> <span class="c">⟶ no new error paths</span></span><span class="l "><span class="n">56</span><span class="s"> </span>  }</span><span class="gap"><span class="n">⋯</span></span></code></pre>
-                    <div class="chat">
-                        <div class="msg">
-                            <span class="meta">Claude</span>The gateway can charge and save() can
-                            still fail. The retry then finds no receipt. Should it ask the gateway
-                            for the charge by its key?
-                        </div>
-                        <div class="msg me">
-                            <span class="meta">You</span>Yes. On a 409, load the existing charge and
-                            save that receipt.
-                        </div>
-                        <div class="composer">
-                            <div class="ta">Comment or question on this block …</div>
-                            <div class="btn">Send</div>
-                        </div>
-                    </div>
-                </figure>
-                <figure class="side">
-                    <div class="cap">call chain</div>
-                    <pre><code><span class="l "><span class="s"> </span><span class="f">charge</span>(order)</span><span class="l "><span class="s"> </span>  → <span class="f">idempotencyKey</span>()</span><span class="l "><span class="s"> </span>  → <span class="f">receipts.find</span>()  <span class="c">// known → return</span></span><span class="l "><span class="s"> </span>  → <span class="f">gateway.charge</span>() <span class="c">// 409 → load</span></span><span class="l "><span class="s"> </span>  → <span class="f">receipts.save</span>()</span></code></pre>
-                </figure>
-                <figure class="side">
-                    <div class="cap">file tree</div>
-                    <pre><code><span class="l "><span class="s"> </span>payments/</span><span class="l "><span class="s"> </span>├── charge.ts</span><span class="l "><span class="s"> </span>├── receipts.ts</span><span class="l add"><span class="s">+</span>└── idempotency.ts <span class="c">// key</span></span></code></pre>
-                </figure>
+            <div class="msg me">
+              <span class="meta">You</span>Yes. On a 409, load the existing charge and save that
+              receipt.
             </div>
-        </div>
-    </body>
+            <div class="composer">
+              <div class="ta">Comment or question on this block …</div>
+              <div class="btn">Send</div>
+            </div>
+          </div>
+        </figure>
+        <figure class="side">
+          <div class="cap">call chain</div>
+          <pre><code><span class="l "><span class="s"> </span><span class="f">charge</span>(order)</span><span class="l "><span class="s"> </span>  → <span class="f">idempotencyKey</span>()</span><span class="l "><span class="s"> </span>  → <span class="f">receipts.find</span>()  <span class="c">// known → return</span></span><span class="l "><span class="s"> </span>  → <span class="f">gateway.charge</span>() <span class="c">// 409 → load</span></span><span class="l "><span class="s"> </span>  → <span class="f">receipts.save</span>()</span></code></pre>
+        </figure>
+        <figure class="side">
+          <div class="cap">file tree</div>
+          <pre><code><span class="l "><span class="s"> </span>payments/</span><span class="l "><span class="s"> </span>├── charge.ts</span><span class="l "><span class="s"> </span>├── receipts.ts</span><span class="l add"><span class="s">+</span>└── idempotency.ts <span class="c">// key</span></span></code></pre>
+        </figure>
+      </div>
+    </div>
+  </body>
 </html>

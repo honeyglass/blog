@@ -1,103 +1,136 @@
 <!doctype html>
 <html>
-    <head>
-        <meta charset="utf-8" />
-        <link rel="stylesheet" href="theme.css" />
-        <style>
-            .t {
-                font: 600 22px var(--font-sans);
-                fill: var(--ink);
-            }
-            .s {
-                font: 400 16px var(--font-sans);
-                fill: var(--muted);
-            }
-            .m {
-                font: 600 15px var(--font-mono);
-            }
-            .box {
-                fill: var(--surface);
-                stroke: var(--add);
-                stroke-opacity: 0.6;
-                stroke-width: 1.5;
-            }
-            .down {
-                fill: none;
-                stroke: var(--add);
-                stroke-width: 2;
-                stroke-linecap: round;
-                stroke-linejoin: round;
-            }
-        </style>
-    </head>
-    <body>
-        <svg width="1600" height="698" viewBox="0 0 1600 698" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <g id="down">
-                    <path class="down" d="M12,0 L12,19 M4,11 L12,19 L20,11" />
-                </g>
-            </defs>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="theme.css" />
+    <style>
+      .t {
+        font: 600 22px var(--font-sans);
+        fill: var(--ink);
+      }
+      .s {
+        font: 400 16px var(--font-sans);
+        fill: var(--muted);
+      }
+      .m {
+        font: 600 15px var(--font-mono);
+      }
+      .box {
+        fill: var(--surface);
+        stroke: var(--add);
+        stroke-opacity: 0.6;
+        stroke-width: 1.5;
+      }
+      .down {
+        fill: none;
+        stroke: var(--add);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="1600" height="698" viewBox="0 0 1600 698" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <g id="down">
+          <path class="down" d="M12,0 L12,19 M4,11 L12,19 L20,11" />
+        </g>
+      </defs>
 
-            <text x="70" y="110" class="m" style="font-size: 22px; fill: var(--accent)">phase 2 · slimming</text>
-            <text x="70" y="158" class="t" style="font-size: 36px">907 lines removed</text>
-            <text x="70" y="190" class="s" style="font-size: 18px">
-                the library of phase 1 · same API · all tests green
-            </text>
-            <text x="70" y="236" class="m" style="font-size: 16px; fill: var(--accent)">
-                share of the removed lines
-            </text>
-            <clipPath id="r"><rect x="70" y="316" width="1460" height="72" rx="12" /></clipPath>
-            <g clip-path="url(#r)">
-                <rect x="70.0" y="316" width="635.8" height="72" style="fill: var(--accent)" fill-opacity="0.85" />
-                <rect x="705.8" y="316" width="809.7" height="72" style="fill: var(--hl-keyword)" fill-opacity="0.85" />
-                <rect x="1515.5" y="316" width="14.5" height="72" style="fill: var(--hl-number)" fill-opacity="0.85" />
-            </g>
-            <text x="74.0" y="274" class="t" style="font-size: 22px; fill: var(--accent)">tests</text>
-            <text x="74.0" y="302" class="s" style="font-size: 18px">395 lines · 43.6%</text>
-            <text x="709.8" y="274" class="t" style="font-size: 22px; fill: var(--hl-keyword)">docs</text>
-            <text x="709.8" y="302" class="s" style="font-size: 18px">503 lines · 55.5%</text>
-            <text x="1530" y="274" class="t" text-anchor="end" style="font-size: 22px; fill: var(--hl-number)">code</text>
-            <text x="1530" y="302" class="s" text-anchor="end" style="font-size: 18px">9 lines · 1.0%</text>
+      <text x="70" y="110" class="m" style="font-size: 22px; fill: var(--accent)">
+        phase 2 · slimming
+      </text>
+      <text x="70" y="158" class="t" style="font-size: 36px">907 lines removed</text>
+      <text x="70" y="190" class="s" style="font-size: 18px">
+        the library of phase 1 · same API · all tests green
+      </text>
+      <text x="70" y="236" class="m" style="font-size: 16px; fill: var(--accent)">
+        share of the removed lines
+      </text>
+      <clipPath id="r"><rect x="70" y="316" width="1460" height="72" rx="12" /></clipPath>
+      <g clip-path="url(#r)">
+        <rect
+          x="70.0"
+          y="316"
+          width="635.8"
+          height="72"
+          style="fill: var(--accent)"
+          fill-opacity="0.85"
+        />
+        <rect
+          x="705.8"
+          y="316"
+          width="809.7"
+          height="72"
+          style="fill: var(--hl-keyword)"
+          fill-opacity="0.85"
+        />
+        <rect
+          x="1515.5"
+          y="316"
+          width="14.5"
+          height="72"
+          style="fill: var(--hl-number)"
+          fill-opacity="0.85"
+        />
+      </g>
+      <text x="74.0" y="274" class="t" style="font-size: 22px; fill: var(--accent)">tests</text>
+      <text x="74.0" y="302" class="s" style="font-size: 18px">395 lines · 43.6%</text>
+      <text x="709.8" y="274" class="t" style="font-size: 22px; fill: var(--hl-keyword)">docs</text>
+      <text x="709.8" y="302" class="s" style="font-size: 18px">503 lines · 55.5%</text>
+      <text
+        x="1530"
+        y="274"
+        class="t"
+        text-anchor="end"
+        style="font-size: 22px; fill: var(--hl-number)"
+      >
+        code
+      </text>
+      <text x="1530" y="302" class="s" text-anchor="end" style="font-size: 18px">
+        9 lines · 1.0%
+      </text>
 
-            <text x="70" y="444" class="m" style="font-size: 16px; fill: var(--accent)">
-                the library alone · against its size after phase 1 and before it
-            </text>
-            <text x="74" y="492" class="t" style="font-size: 22px; fill: var(--accent)">tests</text>
-            <text x="574" y="492" class="t" style="font-size: 22px; fill: var(--hl-keyword)">docs</text>
-            <text x="1074" y="492" class="t" style="font-size: 22px; fill: var(--hl-number)">code</text>
+      <text x="70" y="444" class="m" style="font-size: 16px; fill: var(--accent)">
+        the library alone · against its size after phase 1 and before it
+      </text>
+      <text x="74" y="492" class="t" style="font-size: 22px; fill: var(--accent)">tests</text>
+      <text x="574" y="492" class="t" style="font-size: 22px; fill: var(--hl-keyword)">docs</text>
+      <text x="1074" y="492" class="t" style="font-size: 22px; fill: var(--hl-number)">code</text>
 
-            <rect class="box" x="70" y="506" width="450" height="150" rx="12" />
-            <use href="#down" transform="translate(96,538) scale(1.25)" />
-            <text x="142" y="560" class="s" style="font-size: 24px; fill: var(--ink)">
-                −5%
-                <tspan style="fill: var(--muted)">7,810 → 7,415 lines</tspan>
-            </text>
-            <text x="142" y="618" class="s" style="font-size: 24px; fill: var(--ink)">
-                +64%
-                <tspan style="fill: var(--muted)">since the start, was +73%</tspan>
-            </text>
+      <rect class="box" x="70" y="506" width="450" height="150" rx="12" />
+      <use href="#down" transform="translate(96,538) scale(1.25)" />
+      <text x="142" y="560" class="s" style="font-size: 24px; fill: var(--ink)">
+        −5%
+        <tspan style="fill: var(--muted)">7,810 → 7,415 lines</tspan>
+      </text>
+      <text x="142" y="618" class="s" style="font-size: 24px; fill: var(--ink)">
+        +64%
+        <tspan style="fill: var(--muted)">since the start, was +73%</tspan>
+      </text>
 
-            <rect class="box" x="570" y="506" width="450" height="150" rx="12" />
-            <use href="#down" transform="translate(596,538) scale(1.25)" />
-            <text x="642" y="560" class="s" style="font-size: 24px; fill: var(--ink)">
-                −9%
-                <tspan style="fill: var(--muted)">5,599 → 5,096 lines</tspan>
-            </text>
-            <text x="642" y="618" class="s" style="font-size: 24px; fill: var(--ink)">
-                +24%
-                <tspan style="fill: var(--muted)">since the start, was +36%</tspan>
-            </text>
+      <rect class="box" x="570" y="506" width="450" height="150" rx="12" />
+      <use href="#down" transform="translate(596,538) scale(1.25)" />
+      <text x="642" y="560" class="s" style="font-size: 24px; fill: var(--ink)">
+        −9%
+        <tspan style="fill: var(--muted)">5,599 → 5,096 lines</tspan>
+      </text>
+      <text x="642" y="618" class="s" style="font-size: 24px; fill: var(--ink)">
+        +24%
+        <tspan style="fill: var(--muted)">since the start, was +36%</tspan>
+      </text>
 
-            <rect class="box" x="1070" y="506" width="460" height="150" rx="12" />
-            <use href="#down" transform="translate(1096,538) scale(1.25)" />
-            <text x="1142" y="560" class="s" style="font-size: 24px; fill: var(--ink)">
-                −0.3%
-                <tspan style="fill: var(--muted)">3,063 → 3,054 lines</tspan>
-            </text>
-            <text x="1142" y="618" class="s" style="font-size: 24px; fill: var(--ink)">
-                +51%
-                <tspan style="fill: var(--muted)">since the start, as before</tspan>
-            </text>
-        </svg>
-    </body>
+      <rect class="box" x="1070" y="506" width="460" height="150" rx="12" />
+      <use href="#down" transform="translate(1096,538) scale(1.25)" />
+      <text x="1142" y="560" class="s" style="font-size: 24px; fill: var(--ink)">
+        −0.3%
+        <tspan style="fill: var(--muted)">3,063 → 3,054 lines</tspan>
+      </text>
+      <text x="1142" y="618" class="s" style="font-size: 24px; fill: var(--ink)">
+        +51%
+        <tspan style="fill: var(--muted)">since the start, as before</tspan>
+      </text>
+    </svg>
+  </body>
 </html>

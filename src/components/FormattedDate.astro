@@ -5,15 +5,15 @@ const { date } = Astro.props;
 ---
 
 <time datetime={date.toISOString()}>
-    {
-        /* The dates of a post name a calendar day, and the schema pins them to
+  {
+    /* The dates of a post name a calendar day, and the schema pins them to
            UTC midnight. Format them in UTC too, so the day the reader sees does
            not depend on the timezone of the machine that built the page. */
-        date.toLocaleDateString('en-us', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            timeZone: 'UTC'
-        })
-    }
+    date.toLocaleDateString('en-us', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      timeZone: 'UTC',
+    })
+  }
 </time>

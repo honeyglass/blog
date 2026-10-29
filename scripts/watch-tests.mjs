@@ -42,7 +42,7 @@ const distDir = `${root}dist`;
 const WATCHED = ['src', 'tests'];
 /** Generated output - watching it would make the watcher retrigger itself. */
 const IGNORED =
-    /(^|[\\/])(expect-contents|visual\.spec\.ts-snapshots|fixtures|node_modules)([\\/]|$)/;
+  /(^|[\\/])(expect-contents|visual\.spec\.ts-snapshots|fixtures|node_modules)([\\/]|$)/;
 const RELEVANT = /\.(astro|ts|tsx|mjs|js|mdx|md|css|json)$/;
 const DEBOUNCE_MS = 300;
 /**
@@ -58,23 +58,23 @@ const PREVIEW_PORT = Number(process.env.WATCH_TESTS_PREVIEW_PORT) || 4322;
  */
 const ASSUME_TTY = process.env.WATCH_TESTS_ASSUME_TTY === '1';
 
-const dim = (s) => `\x1b[2m${s}\x1b[0m`;
-const bold = (s) => `\x1b[1m${s}\x1b[0m`;
-const green = (s) => `\x1b[32m${s}\x1b[0m`;
-const red = (s) => `\x1b[31m${s}\x1b[0m`;
-const yellow = (s) => `\x1b[33m${s}\x1b[0m`;
+const dim = s => `\x1b[2m${s}\x1b[0m`;
+const bold = s => `\x1b[1m${s}\x1b[0m`;
+const green = s => `\x1b[32m${s}\x1b[0m`;
+const red = s => `\x1b[31m${s}\x1b[0m`;
+const yellow = s => `\x1b[33m${s}\x1b[0m`;
 
 function run(command, args, env) {
-    return new Promise((resolve) => {
-        const child = spawn(command, args, {
-            cwd: root,
-            stdio: 'inherit',
-            shell: false,
-            env: { ...process.env, ...env }
-        });
-        child.on('close', (code) => resolve(code ?? 1));
-        child.on('error', () => resolve(1));
+  return new Promise(resolve => {
+    const child = spawn(command, args, {
+      cwd: root,
+      stdio: 'inherit',
+      shell: false,
+      env: { ...process.env, ...env },
     });
+    child.on('close', code => resolve(code ?? 1));
+    child.on('error', () => resolve(1));
+  });
 }
 
 /**
@@ -90,38 +90,38 @@ function run(command, args, env) {
  * taking someone else's server away.
  */
 async function startPreview() {
-    const output = await new Promise((resolve) => {
-        const child = spawn(
-            'npx',
-            ['astro', 'preview', '--background', '--port', String(PREVIEW_PORT)],
-            {
-                cwd: root,
-                stdio: ['ignore', 'pipe', 'pipe']
-            }
-        );
-        let text = '';
-        child.stdout.on('data', (d) => (text += d));
-        child.stderr.on('data', (d) => (text += d));
-        child.on('close', () => resolve(text));
-        child.on('error', () => resolve(''));
-    });
+  const output = await new Promise(resolve => {
+    const child = spawn(
+      'npx',
+      ['astro', 'preview', '--background', '--port', String(PREVIEW_PORT)],
+      {
+        cwd: root,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+    let text = '';
+    child.stdout.on('data', d => (text += d));
+    child.stderr.on('data', d => (text += d));
+    child.on('close', () => resolve(text));
+    child.on('error', () => resolve(''));
+  });
 
-    const url = output.match(/http:\/\/localhost:\d+/)?.[0];
-    if (!url) return null;
+  const url = output.match(/http:\/\/localhost:\d+/)?.[0];
+  if (!url) return null;
 
-    /* "already running" means it is not ours to stop. */
-    const ours = !/already running/i.test(output);
-    for (let i = 0; i < 40; i++) {
-        const reachable = await fetch(url).then(
-            () => true,
-            () => false
-        );
-        if (reachable)
-            return { url, stop: () => (ours ? run('npx', ['astro', 'preview', 'stop']) : 0) };
-        await new Promise((r) => setTimeout(r, 250));
-    }
-    if (ours) await run('npx', ['astro', 'preview', 'stop']);
-    return null;
+  /* "already running" means it is not ours to stop. */
+  const ours = !/already running/i.test(output);
+  for (let i = 0; i < 40; i++) {
+    const reachable = await fetch(url).then(
+      () => true,
+      () => false,
+    );
+    if (reachable)
+      return { url, stop: () => (ours ? run('npx', ['astro', 'preview', 'stop']) : 0) };
+    await new Promise(r => setTimeout(r, 250));
+  }
+  if (ours) await run('npx', ['astro', 'preview', 'stop']);
+  return null;
 }
 
 /**
@@ -133,43 +133,31 @@ async function startPreview() {
  * which compares against `astro preview` - and on CI.
  */
 async function acceptBaselines() {
-    const preview = await startPreview();
-    if (!preview) {
-        console.log(red('  could not start a preview server - baselines not updated'));
-        return;
-    }
-    console.log(dim(`  updating baselines against ${preview.url}`));
-    const env = { BASE_URL: `${preview.url}/` };
-    let code = await run(
-        'npx',
-        [
-            'playwright',
-            'test',
-            '--project=content',
-            '--update-snapshots=changed',
-            '--reporter=list'
-        ],
-        env
+  const preview = await startPreview();
+  if (!preview) {
+    console.log(red('  could not start a preview server - baselines not updated'));
+    return;
+  }
+  console.log(dim(`  updating baselines against ${preview.url}`));
+  const env = { BASE_URL: `${preview.url}/` };
+  let code = await run(
+    'npx',
+    ['playwright', 'test', '--project=content', '--update-snapshots=changed', '--reporter=list'],
+    env,
+  );
+  if (code === 0) {
+    code = await run(
+      'npx',
+      ['playwright', 'test', '--project=visual', '--update-snapshots=changed', '--reporter=list'],
+      env,
     );
-    if (code === 0) {
-        code = await run(
-            'npx',
-            [
-                'playwright',
-                'test',
-                '--project=visual',
-                '--update-snapshots=changed',
-                '--reporter=list'
-            ],
-            env
-        );
-    }
-    await preview.stop();
-    console.log(
-        code === 0
-            ? green('✓ baselines updated - review the diff before committing')
-            : red('✗ the update run reported failures - see above')
-    );
+  }
+  await preview.stop();
+  console.log(
+    code === 0
+      ? green('✓ baselines updated - review the diff before committing')
+      : red('✗ the update run reported failures - see above'),
+  );
 }
 
 let running = false;
@@ -182,109 +170,107 @@ let knownRoutes = routesFromSitemap(distDir);
 let firstCycle = true;
 
 async function cycle() {
-    if (running) {
-        queued = true;
-        return;
-    }
-    running = true;
+  if (running) {
+    queued = true;
+    return;
+  }
+  running = true;
 
-    const build = needsBuild;
-    needsBuild = false;
+  const build = needsBuild;
+  needsBuild = false;
 
-    const started = Date.now();
-    console.log(`\n${bold('▸ running content tests')} ${dim(new Date().toLocaleTimeString())}`);
+  const started = Date.now();
+  console.log(`\n${bold('▸ running content tests')} ${dim(new Date().toLocaleTimeString())}`);
 
-    let code = 0;
-    let newRoutes = [];
-    if (build) {
-        console.log(dim('  astro build (refreshes the route list in dist/)'));
-        code = await run('npx', ['astro', 'build', '--silent']);
-        if (code === 0) {
-            const routes = routesFromSitemap(distDir);
-            if (!firstCycle) newRoutes = diffRoutes(knownRoutes, routes);
-            knownRoutes = routes;
-        }
-    }
+  let code = 0;
+  let newRoutes = [];
+  if (build) {
+    console.log(dim('  astro build (refreshes the route list in dist/)'));
+    code = await run('npx', ['astro', 'build', '--silent']);
     if (code === 0) {
-        code = await run('npx', [
-            'playwright',
-            'test',
-            '--project=content',
-            '--update-snapshots=missing',
-            '--reporter=list'
-        ]);
+      const routes = routesFromSitemap(distDir);
+      if (!firstCycle) newRoutes = diffRoutes(knownRoutes, routes);
+      knownRoutes = routes;
     }
+  }
+  if (code === 0) {
+    code = await run('npx', [
+      'playwright',
+      'test',
+      '--project=content',
+      '--update-snapshots=missing',
+      '--reporter=list',
+    ]);
+  }
 
-    const secs = ((Date.now() - started) / 1000).toFixed(1);
+  const secs = ((Date.now() - started) / 1000).toFixed(1);
+  console.log(
+    code === 0
+      ? green(`✓ content OK (${secs}s)`)
+      : red(`✗ content FAILED (${secs}s) - see the diff above`),
+  );
+
+  /*
+   * A route that was not in the sitemap before is a published draft or a new
+   * page: it has no baseline in either suite. Everything else stays on the
+   * fast content-only loop - a full visual run costs ~30s and would make the
+   * watcher useless while editing.
+   */
+  if (newRoutes.length > 0) {
     console.log(
-        code === 0
-            ? green(`✓ content OK (${secs}s)`)
-            : red(`✗ content FAILED (${secs}s) - see the diff above`)
+      `\n${yellow('▸')} ${bold(`${newRoutes.length} new route${newRoutes.length === 1 ? '' : 's'} in the sitemap:`)}`,
     );
+    for (const route of newRoutes.slice(0, 8)) console.log(dim(`    ${route}`));
+    if (newRoutes.length > 8) console.log(dim(`    … and ${newRoutes.length - 8} more`));
 
-    /*
-     * A route that was not in the sitemap before is a published draft or a new
-     * page: it has no baseline in either suite. Everything else stays on the
-     * fast content-only loop - a full visual run costs ~30s and would make the
-     * watcher useless while editing.
-     */
-    if (newRoutes.length > 0) {
-        console.log(
-            `\n${yellow('▸')} ${bold(`${newRoutes.length} new route${newRoutes.length === 1 ? '' : 's'} in the sitemap:`)}`
-        );
-        for (const route of newRoutes.slice(0, 8)) console.log(dim(`    ${route}`));
-        if (newRoutes.length > 8) console.log(dim(`    … and ${newRoutes.length - 8} more`));
-
-        const interactive =
-            ASSUME_TTY || (process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
-        if (!interactive) {
-            console.log(
-                dim('  Accept with: pnpm run test:content:update && pnpm run test:visual:update')
-            );
-        } else {
-            const rl = createInterface({ input: process.stdin, output: process.stdout });
-            let answer = '';
-            try {
-                answer = await rl.question(
-                    '\n  Update content and visual baselines for them now? [y/N] '
-                );
-            } catch {
-                /* Ctrl+C, Ctrl+D or a closed stdin - treat silence as "no". */
-                console.log();
-            } finally {
-                rl.close();
-            }
-            if (['y', 'yes'].includes(answer.trim().toLowerCase())) await acceptBaselines();
-        }
+    const interactive =
+      ASSUME_TTY || (process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
+    if (!interactive) {
+      console.log(
+        dim('  Accept with: pnpm run test:content:update && pnpm run test:visual:update'),
+      );
+    } else {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      let answer = '';
+      try {
+        answer = await rl.question('\n  Update content and visual baselines for them now? [y/N] ');
+      } catch {
+        /* Ctrl+C, Ctrl+D or a closed stdin - treat silence as "no". */
+        console.log();
+      } finally {
+        rl.close();
+      }
+      if (['y', 'yes'].includes(answer.trim().toLowerCase())) await acceptBaselines();
     }
+  }
 
-    console.log(dim('  watching src/ and tests/ … (Ctrl+C to stop)'));
+  console.log(dim('  watching src/ and tests/ … (Ctrl+C to stop)'));
 
-    firstCycle = false;
-    running = false;
-    if (queued) {
-        queued = false;
-        void cycle();
-    }
+  firstCycle = false;
+  running = false;
+  if (queued) {
+    queued = false;
+    void cycle();
+  }
 }
 
 function schedule(dir, filename) {
-    if (!filename) return;
-    const rel = `${dir}/${filename}`;
-    if (IGNORED.test(rel) || !RELEVANT.test(filename)) return;
-    if (dir === 'src') needsBuild = true;
+  if (!filename) return;
+  const rel = `${dir}/${filename}`;
+  if (IGNORED.test(rel) || !RELEVANT.test(filename)) return;
+  if (dir === 'src') needsBuild = true;
 
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-        console.log(dim(`\n  changed: ${rel}`));
-        void cycle();
-    }, DEBOUNCE_MS);
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    console.log(dim(`\n  changed: ${rel}`));
+    void cycle();
+  }, DEBOUNCE_MS);
 }
 
 for (const dir of WATCHED) {
-    watch(new URL(`${dir}/`, new URL('..', import.meta.url)), { recursive: true }, (_event, f) =>
-        schedule(dir, f)
-    );
+  watch(new URL(`${dir}/`, new URL('..', import.meta.url)), { recursive: true }, (_event, f) =>
+    schedule(dir, f),
+  );
 }
 
 console.log(bold('watch-tests') + dim('  src/ + tests/  →  playwright --project=content'));

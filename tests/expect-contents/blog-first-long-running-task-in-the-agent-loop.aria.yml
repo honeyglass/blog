@@ -1,202 +1,202 @@
 - navigation:
-  - list:
-    - listitem:
-      - link "Home":
-        - /url: /
-    - listitem:
-      - link "Blog":
-        - /url: /blog
-    - listitem:
-      - link "Tags":
-        - /url: /tags
-  - button "Change color scheme":
-    - img
+    - list:
+        - listitem:
+            - link "Home":
+                - /url: /
+        - listitem:
+            - link "Blog":
+                - /url: /blog
+        - listitem:
+            - link "Tags":
+                - /url: /tags
+    - button "Change color scheme":
+        - img
 - main:
-  - article:
-    - heading "First Long-Running Task in the Agent Loop" [level=1]
-    - heading [level=5]
-    - time: /September \d+, \d+/
-    - text: /\d+ min read \(Updated on/
-    - time: /October 4, \d+/
-    - text: )
-    - paragraph:
-      - img "Stellar nursery"
-    - complementary:
-      - paragraph:
-        - strong: "About this article:"
-        - text: "Letting agents run for hours takes one prompt. Making the result worth it takes a lot of preparation. This article covers my first long run: a dry run of a migration, a test whether a new library holds up in a legacy codebase. Agents worked on it for about seven hours on their own. A second article will follow on the next run, the actual migration, and on what I improved for it."
-    - paragraph: "I wanted to try the next step of what I already do regularly during my lunch breaks: give Claude a bigger package of work and let it run for a long time with almost no interaction from me. The task was to replace an old library in the codebase with a new one."
-    - paragraph: This time I wanted it to keep working through the whole weekend. That part did not work out. The task itself went well. I went through the code for structure, tests and comments and took a closer look at the important parts. I am happy with the result. What I did not expect was how much it grew.
-    - paragraph:
-      - img /Phase 1 added \d+,\d+ lines across \d+ files\. In the library alone, tests grew \d+%, docs \d+% and code \d+%, with no new feature/
-    - paragraph: /What stands out is how much the tests, the docs and partly the code grew\. The library was already well tested before the run, and its tests still grew by \d+%\. The docs grew by \d+%, although the run added no feature and only closed a few gaps\. My gut feeling says not all of it was needed\./
-    - paragraph: I had a feeling about this before. During lunch breaks I let sessions work on their own for half an hour to an hour. In runs that short, the growth of tests and docs does not catch the eye. After this long run I analyzed how everything grew, and it stood out.
-    - paragraph: "Six months ago I built the new library (with Claude) in a controlled way. I kept a close eye on the API, the internals and the tests, and it worked well. On Friday came the dry run: does it hold up in the legacy code everywhere? It showed a few gaps, not many, but enough to straighten out. So we made some features and their outward behavior more consistent. Most of the library stayed as it was."
-    - paragraph: Back then I checked every step myself. In a long run without me, nobody checks, and the agents keep adding tests. A well-designed API needs that control. I want to stop the tests from growing unchecked, and I already have ideas. Other developers see the same problem. On X it led to a heated discussion, and one post put it like this.
-    - blockquote:
-      - paragraph:
-        - link "Ansh Nanda":
-          - /url: https://x.com/anshnanda/status/2101627891721371971
-          - strong: Ansh Nanda
-        - text: ": NEVER write unit tests after you write code. Highly prefer E2E tests as the sole testing mechanism."
-    - paragraph: That goes far. Moving everything to end-to-end tests does not feel right to me. Unit tests have their place. They are usually much faster and more precise. They can also cover many parts at once, as integration tests, and that alone can cut the number of tests. Which way works best is something I still have to find out.
-    - paragraph: The library’s code grew by about half, although no feature was added. Most of it came from closing those gaps. I will try to slim down the library’s internals again.
-    - complementary:
-      - paragraph:
-        - strong: "How much test code is normal:"
-        - text: My gut feeling is not alone. No study says what a good ratio is. But
-        - link "Robert C. Martin":
-          - /url: https://x.com/unclebobmartin
-        - text: says one line of test per line of code is “about right”, and
-        - link "David Heinemeier Hansson (DHH)":
-          - /url: https://x.com/dhh
-        - text: sees much more test code as a warning sign. This library already had 2.2 lines of test per line of code, and now it has 2.5.
-        - link "New research":
-          - /url: https://arxiv.org/abs/2606.18168
-        - text: /also shows that \d+% of tests written by agents hardly check whether the result is right\. So here, more tests most likely mean more work to maintain, not more safety\./
-    - paragraph: "What matters most stayed clean: the public API still follows my design, now with consistent interfaces. From what I read and from my own experience, well-designed APIs that work well together make the agents’ work easier. The results get better too. I cannot back that with data yet."
-    - heading "Seven hours, two hard interruptions" [level=2]
-    - paragraph: /It all started on Friday at around \d+:\d+, right after work\. I gave Claude a dry run of a big migration in a brownfield project\. Up to 8 agents ran in parallel, and some of them started sub-agents\. More was not possible on my MacBook\. One coordinator managed everything but was not allowed to write code\. It could only plan, distribute work, start and stop agents, and give instructions\./
-    - paragraph:
-      - 'img /Timeline of phase 1 from Friday \d+:\d+ to Saturday \d+:\d+: a crash at \d+:\d+, a token limit pause from \d+:\d+ to \d+:\d+, about 7 hours of work/'
-    - paragraph:
-      - text: "/Around \\d+:\\d+ my MacBook crashed anyway, because memory and CPU gave up\\. The end-to-end tests probably played a part: every agent ran them on several cores at once\\. For the next run I will turn that down\\. Luckily/"
-      - link "cmux":
-        - /url: https://github.com/manaflow-ai/cmux
-      - text: (a tmux-like terminal multiplexer) restored the sessions and workers, and the run continued.
-    - paragraph: /At \d+:\d+ I ran out of tokens\. Up to 8 agents and their sub-agents, running for hours, use up a \$\d+ plan quickly\. Claude’s review skill and its sub-agents ate a lot of them\. That will be different in phase 2\. At \d+:\d+ the limit reset and Claude continued for another hour or so\./
-    - paragraph: In total the setup worked for around 7 hours, and that was only phase 1 of 2. Now it is Monday, and I have only 5% of my weekly limit left. Even with 5% you can do much more than you would think (right then Opus 5.5 came out, and I could use it on low effort). For long-running tasks with complex coding work it is nowhere near enough though. On Tuesday my weekly limit resets, and I can go on.
-    - heading "Building blocks that have to work together" [level=2]
-    - paragraph: Along the way I hit problems I knew about before, but never connected to long-running autonomous tasks. I had already solved many of them, each on its own, such as lost knowledge after compacting, stalled agents and questions while I am away. In a long-running task all these solutions have to work together. Orchestrating them does not work the way it does when you handle them separately. These building blocks have to work before you even start.
-    - heading "Keeping knowledge across compactions" [level=2]
-    - paragraph:
-      - 'img "The /compactor loop: work, measure, ask and compact from a template, resume, and go on, ask or stop"'
-    - complementary:
-      - paragraph:
-        - strong: "Why not /goal or /loop:"
-        - text: I knew both, but I wanted my own solution on function hooks, so I control when to compact, what the summary keeps and when to go on. Combining it with /goal is a test for phase 2, in the next article.
-        - strong: "Claude Code mod:"
-        - text: a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are low level and already reach much of Claude Code, with more in every release.
-    - paragraph: Claude’s default auto-compacting loses a lot of knowledge every time it runs. After compacting, an agent with an unfinished task does not continue on its own. The coordinator has to ask it to go on, and you have to teach the coordinator that.
-    - paragraph:
-      - text: "It has become a habit of mine: when a problem shows up, I think of a solution and build it. From the lessons of that Friday I built a Claude Code mod for both, the lost knowledge and the stalled agent, and called it"
-      - strong: /compactor
-      - text: .
-    - paragraph: "The mod I built is deterministic, unit-tested and follows a fixed workflow. Only the generative part goes to the agent: writing the compact prompt and checking the summary. That is the split I want. Code handles what must be reliable, the model handles what needs judgment."
-    - paragraph: "/How it works: before the context runs full \\(\\d+% by default, configurable\\), the session writes its own compact prompt\\. The summary then keeps what it needs to go on\\. After compacting, it checks its summary and continues when a step is still open\\. So it runs in a loop of work, compact, resume and work again\\. The loop ends only when the coordinator has nothing left to answer\\. That is a loop too: coordinator and workers go back and forth until the work is done, and inside every worker the compactor loop runs\\./"
-    - blockquote:
-      - paragraph:
-        - link "Boris Cherny":
-          - /url: https://x.com/haider1/status/2062753782963011823
-          - strong: Boris Cherny
-        - text: ": I don’t prompt Claude anymore. I have loops that are running. They’re the ones that are prompting Claude and figuring out what to do. My job is to write loops."
-    - heading "Working on brownfield projects" [level=2]
-    - paragraph: "A long-running task in a brownfield project is much more complex than building something greenfield. The migration replaces a core part of the application with something new. That part touches almost every corner of the code. The agent shows you how much bad code you produced over the years: edge cases, workarounds, technical debt."
-    - paragraph: Debt from before the AI era can be worse, because it was often built under time and budget pressure. A migration like this works with agents when it is planned in detail. Decide the hard questions before you start and do not give the agent a free hand. Otherwise it makes decisions you do not want.
-    - heading "A library that grew for years" [level=2]
-    - paragraph: The migration replaces an old library that had grown for years. Time and budget were always tight, so I kept patching new things onto it. By now that library is used across the whole codebase.
-    - paragraph:
-      - img "Before, every feature reaches into patches, workarounds, edge cases and technical debt of the old library. After, every feature goes through one designed public API with the internals behind it"
-    - paragraph: The new library is its successor. It builds on years of usage and on everything we had come to miss. A wish list I got added the rest. I held the migration back until I had the time and the tooling for a migration of this size.
-    - paragraph:
-      - text: "In a brownfield project, all of this takes far longer than in a greenfield one: the new library, the tooling and the know-how behind them. It is years of engineering work, and that work is the expensive part, not the code. I wrote about this before in"
-      - link "Generating Code Is Cheap, Engineering Is Not":
+    - article:
+        - heading "First Long-Running Task in the Agent Loop" [level=1]
+        - heading [level=5]
+        - time: /September \d+, \d+/
+        - text: /\d+ min read \(Updated on/
+        - time: /October 4, \d+/
+        - text: )
+        - paragraph:
+            - img "Stellar nursery"
+        - complementary:
+            - paragraph:
+                - strong: 'About this article:'
+                - text: 'Letting agents run for hours takes one prompt. Making the result worth it takes a lot of preparation. This article covers my first long run: a dry run of a migration, a test whether a new library holds up in a legacy codebase. Agents worked on it for about seven hours on their own. A second article will follow on the next run, the actual migration, and on what I improved for it.'
+        - paragraph: 'I wanted to try the next step of what I already do regularly during my lunch breaks: give Claude a bigger package of work and let it run for a long time with almost no interaction from me. The task was to replace an old library in the codebase with a new one.'
+        - paragraph: This time I wanted it to keep working through the whole weekend. That part did not work out. The task itself went well. I went through the code for structure, tests and comments and took a closer look at the important parts. I am happy with the result. What I did not expect was how much it grew.
+        - paragraph:
+            - img /Phase 1 added \d+,\d+ lines across \d+ files\. In the library alone, tests grew \d+%, docs \d+% and code \d+%, with no new feature/
+        - paragraph: /What stands out is how much the tests, the docs and partly the code grew\. The library was already well tested before the run, and its tests still grew by \d+%\. The docs grew by \d+%, although the run added no feature and only closed a few gaps\. My gut feeling says not all of it was needed\./
+        - paragraph: I had a feeling about this before. During lunch breaks I let sessions work on their own for half an hour to an hour. In runs that short, the growth of tests and docs does not catch the eye. After this long run I analyzed how everything grew, and it stood out.
+        - paragraph: 'Six months ago I built the new library (with Claude) in a controlled way. I kept a close eye on the API, the internals and the tests, and it worked well. On Friday came the dry run: does it hold up in the legacy code everywhere? It showed a few gaps, not many, but enough to straighten out. So we made some features and their outward behavior more consistent. Most of the library stayed as it was.'
+        - paragraph: Back then I checked every step myself. In a long run without me, nobody checks, and the agents keep adding tests. A well-designed API needs that control. I want to stop the tests from growing unchecked, and I already have ideas. Other developers see the same problem. On X it led to a heated discussion, and one post put it like this.
+        - blockquote:
+            - paragraph:
+                - link "Ansh Nanda":
+                    - /url: https://x.com/anshnanda/status/2101627891721371971
+                    - strong: Ansh Nanda
+                - text: ': NEVER write unit tests after you write code. Highly prefer E2E tests as the sole testing mechanism.'
+        - paragraph: That goes far. Moving everything to end-to-end tests does not feel right to me. Unit tests have their place. They are usually much faster and more precise. They can also cover many parts at once, as integration tests, and that alone can cut the number of tests. Which way works best is something I still have to find out.
+        - paragraph: The library’s code grew by about half, although no feature was added. Most of it came from closing those gaps. I will try to slim down the library’s internals again.
+        - complementary:
+            - paragraph:
+                - strong: 'How much test code is normal:'
+                - text: My gut feeling is not alone. No study says what a good ratio is. But
+                - link "Robert C. Martin":
+                    - /url: https://x.com/unclebobmartin
+                - text: says one line of test per line of code is “about right”, and
+                - link "David Heinemeier Hansson (DHH)":
+                    - /url: https://x.com/dhh
+                - text: sees much more test code as a warning sign. This library already had 2.2 lines of test per line of code, and now it has 2.5.
+                - link "New research":
+                    - /url: https://arxiv.org/abs/2606.18168
+                - text: /also shows that \d+% of tests written by agents hardly check whether the result is right\. So here, more tests most likely mean more work to maintain, not more safety\./
+        - paragraph: 'What matters most stayed clean: the public API still follows my design, now with consistent interfaces. From what I read and from my own experience, well-designed APIs that work well together make the agents’ work easier. The results get better too. I cannot back that with data yet.'
+        - heading "Seven hours, two hard interruptions" [level=2]
+        - paragraph: /It all started on Friday at around \d+:\d+, right after work\. I gave Claude a dry run of a big migration in a brownfield project\. Up to 8 agents ran in parallel, and some of them started sub-agents\. More was not possible on my MacBook\. One coordinator managed everything but was not allowed to write code\. It could only plan, distribute work, start and stop agents, and give instructions\./
+        - paragraph:
+            - 'img /Timeline of phase 1 from Friday \d+:\d+ to Saturday \d+:\d+: a crash at \d+:\d+, a token limit pause from \d+:\d+ to \d+:\d+, about 7 hours of work/'
+        - paragraph:
+            - text: "/Around \\d+:\\d+ my MacBook crashed anyway, because memory and CPU gave up\\. The end-to-end tests probably played a part: every agent ran them on several cores at once\\. For the next run I will turn that down\\. Luckily/"
+            - link "cmux":
+                - /url: https://github.com/manaflow-ai/cmux
+            - text: (a tmux-like terminal multiplexer) restored the sessions and workers, and the run continued.
+        - paragraph: /At \d+:\d+ I ran out of tokens\. Up to 8 agents and their sub-agents, running for hours, use up a \$\d+ plan quickly\. Claude’s review skill and its sub-agents ate a lot of them\. That will be different in phase 2\. At \d+:\d+ the limit reset and Claude continued for another hour or so\./
+        - paragraph: In total the setup worked for around 7 hours, and that was only phase 1 of 2. Now it is Monday, and I have only 5% of my weekly limit left. Even with 5% you can do much more than you would think (right then Opus 5.5 came out, and I could use it on low effort). For long-running tasks with complex coding work it is nowhere near enough though. On Tuesday my weekly limit resets, and I can go on.
+        - heading "Building blocks that have to work together" [level=2]
+        - paragraph: Along the way I hit problems I knew about before, but never connected to long-running autonomous tasks. I had already solved many of them, each on its own, such as lost knowledge after compacting, stalled agents and questions while I am away. In a long-running task all these solutions have to work together. Orchestrating them does not work the way it does when you handle them separately. These building blocks have to work before you even start.
+        - heading "Keeping knowledge across compactions" [level=2]
+        - paragraph:
+            - 'img "The /compactor loop: work, measure, ask and compact from a template, resume, and go on, ask or stop"'
+        - complementary:
+            - paragraph:
+                - strong: 'Why not /goal or /loop:'
+                - text: I knew both, but I wanted my own solution on function hooks, so I control when to compact, what the summary keeps and when to go on. Combining it with /goal is a test for phase 2, in the next article.
+                - strong: 'Claude Code mod:'
+                - text: a plugin whose hooks are TypeScript functions that run inside Claude Code. These function hooks are not the usual hooks. They are low level and already reach much of Claude Code, with more in every release.
+        - paragraph: Claude’s default auto-compacting loses a lot of knowledge every time it runs. After compacting, an agent with an unfinished task does not continue on its own. The coordinator has to ask it to go on, and you have to teach the coordinator that.
+        - paragraph:
+            - text: 'It has become a habit of mine: when a problem shows up, I think of a solution and build it. From the lessons of that Friday I built a Claude Code mod for both, the lost knowledge and the stalled agent, and called it'
+            - strong: /compactor
+            - text: .
+        - paragraph: 'The mod I built is deterministic, unit-tested and follows a fixed workflow. Only the generative part goes to the agent: writing the compact prompt and checking the summary. That is the split I want. Code handles what must be reliable, the model handles what needs judgment.'
+        - paragraph: "/How it works: before the context runs full \\(\\d+% by default, configurable\\), the session writes its own compact prompt\\. The summary then keeps what it needs to go on\\. After compacting, it checks its summary and continues when a step is still open\\. So it runs in a loop of work, compact, resume and work again\\. The loop ends only when the coordinator has nothing left to answer\\. That is a loop too: coordinator and workers go back and forth until the work is done, and inside every worker the compactor loop runs\\./"
+        - blockquote:
+            - paragraph:
+                - link "Boris Cherny":
+                    - /url: https://x.com/haider1/status/2062753782963011823
+                    - strong: Boris Cherny
+                - text: ': I don’t prompt Claude anymore. I have loops that are running. They’re the ones that are prompting Claude and figuring out what to do. My job is to write loops.'
+        - heading "Working on brownfield projects" [level=2]
+        - paragraph: 'A long-running task in a brownfield project is much more complex than building something greenfield. The migration replaces a core part of the application with something new. That part touches almost every corner of the code. The agent shows you how much bad code you produced over the years: edge cases, workarounds, technical debt.'
+        - paragraph: Debt from before the AI era can be worse, because it was often built under time and budget pressure. A migration like this works with agents when it is planned in detail. Decide the hard questions before you start and do not give the agent a free hand. Otherwise it makes decisions you do not want.
+        - heading "A library that grew for years" [level=2]
+        - paragraph: The migration replaces an old library that had grown for years. Time and budget were always tight, so I kept patching new things onto it. By now that library is used across the whole codebase.
+        - paragraph:
+            - img "Before, every feature reaches into patches, workarounds, edge cases and technical debt of the old library. After, every feature goes through one designed public API with the internals behind it"
+        - paragraph: The new library is its successor. It builds on years of usage and on everything we had come to miss. A wish list I got added the rest. I held the migration back until I had the time and the tooling for a migration of this size.
+        - paragraph:
+            - text: 'In a brownfield project, all of this takes far longer than in a greenfield one: the new library, the tooling and the know-how behind them. It is years of engineering work, and that work is the expensive part, not the code. I wrote about this before in'
+            - link "Generating Code Is Cheap, Engineering Is Not":
+                - /url: /blog/code-is-cheap-engineering-is-not/
+            - text: .
+        - heading "When the terminal is not enough" [level=2]
+        - paragraph: Most of my work runs in the terminal. Tickets that are already well described go straight to Claude, before I have read them once. This run was different. The agents were to run it on their own, and the planning alone grew too complex for the terminal.
+        - paragraph:
+            - text: Then
+            - link "/show-me":
+                - /url: https://www.humanlayer.com/blog/show-me-skill
+                - strong: /show-me
+            - text: came to mind, and I knew I needed something like it for code. So I built a skill,
+            - strong: /show-impact
+            - text: . It shows at a high level what changes or will change in the code. It is not an editor with a full diff of old and new code.
+        - paragraph: It writes the planned code in an invented mix of the code’s language and plain words. The reason for each line follows after ⟶. It does this only at the points that matter. Depending on the change it shows call chains, file trees, changed lines, before and after, call sites, return values or variants.
+        - paragraph:
+            - 'img "A /show-impact artifact: charge() becomes idempotent, shown as red and green lines with a call chain, a file tree and a question from Claude"'
+        - paragraph:
+            - text: /I worked out the whole plan in artifacts, one to two days before the start at around \d+:\d+\. One artifact held many questions like the one above, as many as the agent and I wanted to clarify\. Each of them had to be settled so the migration would come out clean\. During the run itself, questions came up only now and then\. I stopped reading every line long ago, because the amount of code is too large\./
+            - strong: /show-impact
+            - text: does not change that. I use it only for the decisions that matter, not to read the code.
+        - paragraph:
+            - 'img "A second /show-impact block: the charge moves into a worker, with Claude asking about the lock and a double click"'
+        - complementary:
+            - paragraph:
+                - strong: 'Artifact:'
+                - text: a page in the browser instead of Markdown in the terminal. There you have many more ways to show concepts and plans.
+        - paragraph:
+            - text: As a developer you see at once what changes and how. It works in the terminal and as an artifact. In the terminal it looks much like
+            - strong: /show-me
+            - text: . An artifact can show more complex things, and every block gets a text field, so I can write to the Claude session directly from the browser.
+        - heading "Staying reachable" [level=2]
+        - paragraph: The real question is how you stay reachable. When you leave the house, how do you answer a short question with yes or no? This should not become the normal state. A weekend is a weekend, and I do not want to spend it watching agents. But you have to invest here now. What you learn is what lets you stop checking on a run later, on weekends or after work. Progress needs investment.
+        - paragraph:
+            - 'img /Staying reachable from the phone: go at \d+:\d+, leave the house, a question arrives as a notification, answer yes or no, the agents keep working/'
+        - paragraph: When I started the run, I expected it to have questions. But I was about to leave the house and would be back only hours later. How was I supposed to answer questions while I was away? And I wanted the run to keep going. Then I remembered that you can connect to a session remotely from your phone. You see what happens in the session, and you get a notification when it has a question. That is what I did.
+        - heading "Before the next run" [level=2]
+        - list:
+            - listitem:
+                - strong: 'Leaner tests, docs and code:'
+                - text: /Tests grew by \d+%, docs by \d+% and code by about half\. I will slim down all three, with tests that check the right behavior, not just the same coverage\. The bigger goal is that it does not happen again, so the next phase starts with a strategy for tests, docs and code\. More on that in part 2\./
+            - listitem:
+                - strong: '/compactor in a real run:'
+                - text: It has tests and is well worked out, but only a real run shows how well it works. I expect far fewer stalls, which cost me time on Friday.
+            - listitem:
+                - strong: 'Smart routing:'
+                - text: I will probably need smart routing for model and effort. Each task then gets the model and the effort level it needs. That saves tokens, so the next run does not stop at the token limit.
+            - listitem:
+                - strong: 'Resource logging:'
+                - text: I will log CPU and RAM during the whole run, which I did not do last time.
+        - heading "Conclusion" [level=2]
+        - paragraph: 'This run was my first real step toward agent factories, and it confirmed four things for me:'
+        - list:
+            - listitem:
+                - strong: 'API design decides the result:'
+                - text: When you think the API and the interfaces through with Claude and keep full control, the agent builds what you had in mind. The internals matter much less for that, but they still matter to me, because tests and docs grew more than needed and some functions may not be needed at all.
+            - listitem:
+                - strong: 'A new library needs full control:'
+                - text: A library you start greenfield should be built step by step under close control, not in a long run on its own.
+            - listitem:
+                - strong: 'Knowledge has to survive compaction:'
+                - text: The most important lesson of this run.
+                - strong: /compactor
+                - text: keeps the loop going until the task is done. After every compaction it knows where to go on, and its knowledge is up to date. Claude’s default auto-compacting loses knowledge and leaves unfinished work standing.
+            - listitem:
+                - strong: 'A migration needs an overview:'
+                - text: In a long migration you have to keep track of what changes where. That is why I built
+                - strong: /show-impact
+                - text: .
+        - complementary:
+            - paragraph:
+                - strong: 'Coming next:'
+                - text: This is part 1 of a series. Part 2 is a separate article about phase 2, the actual migration, with the test strategy and what I improved for it. It follows once phase 2 is done.
+        - link "#ai":
+            - /url: /tags/ai
+        - link "#coding-agents":
+            - /url: /tags/coding-agents
+        - link "#llm":
+            - /url: /tags/llm
+        - button "Copy link": Share
+    - heading "Read Next" [level=2]
+    - link /Generating Code Is Cheap, Engineering Is Not September 2, \d+ \(Updated on September 3, \d+ \) Generating code has become cheap\. Building good software has not\. AI takes over more of the implementation, and engineers move one level higher\. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business\. Read Post/:
         - /url: /blog/code-is-cheap-engineering-is-not/
-      - text: .
-    - heading "When the terminal is not enough" [level=2]
-    - paragraph: Most of my work runs in the terminal. Tickets that are already well described go straight to Claude, before I have read them once. This run was different. The agents were to run it on their own, and the planning alone grew too complex for the terminal.
-    - paragraph:
-      - text: Then
-      - link "/show-me":
-        - /url: https://www.humanlayer.com/blog/show-me-skill
-        - strong: /show-me
-      - text: came to mind, and I knew I needed something like it for code. So I built a skill,
-      - strong: /show-impact
-      - text: . It shows at a high level what changes or will change in the code. It is not an editor with a full diff of old and new code.
-    - paragraph: It writes the planned code in an invented mix of the code’s language and plain words. The reason for each line follows after ⟶. It does this only at the points that matter. Depending on the change it shows call chains, file trees, changed lines, before and after, call sites, return values or variants.
-    - paragraph:
-      - 'img "A /show-impact artifact: charge() becomes idempotent, shown as red and green lines with a call chain, a file tree and a question from Claude"'
-    - paragraph:
-      - text: /I worked out the whole plan in artifacts, one to two days before the start at around \d+:\d+\. One artifact held many questions like the one above, as many as the agent and I wanted to clarify\. Each of them had to be settled so the migration would come out clean\. During the run itself, questions came up only now and then\. I stopped reading every line long ago, because the amount of code is too large\./
-      - strong: /show-impact
-      - text: does not change that. I use it only for the decisions that matter, not to read the code.
-    - paragraph:
-      - 'img "A second /show-impact block: the charge moves into a worker, with Claude asking about the lock and a double click"'
-    - complementary:
-      - paragraph:
-        - strong: "Artifact:"
-        - text: a page in the browser instead of Markdown in the terminal. There you have many more ways to show concepts and plans.
-    - paragraph:
-      - text: As a developer you see at once what changes and how. It works in the terminal and as an artifact. In the terminal it looks much like
-      - strong: /show-me
-      - text: . An artifact can show more complex things, and every block gets a text field, so I can write to the Claude session directly from the browser.
-    - heading "Staying reachable" [level=2]
-    - paragraph: The real question is how you stay reachable. When you leave the house, how do you answer a short question with yes or no? This should not become the normal state. A weekend is a weekend, and I do not want to spend it watching agents. But you have to invest here now. What you learn is what lets you stop checking on a run later, on weekends or after work. Progress needs investment.
-    - paragraph:
-      - 'img /Staying reachable from the phone: go at \d+:\d+, leave the house, a question arrives as a notification, answer yes or no, the agents keep working/'
-    - paragraph: When I started the run, I expected it to have questions. But I was about to leave the house and would be back only hours later. How was I supposed to answer questions while I was away? And I wanted the run to keep going. Then I remembered that you can connect to a session remotely from your phone. You see what happens in the session, and you get a notification when it has a question. That is what I did.
-    - heading "Before the next run" [level=2]
-    - list:
-      - listitem:
-        - strong: "Leaner tests, docs and code:"
-        - text: /Tests grew by \d+%, docs by \d+% and code by about half\. I will slim down all three, with tests that check the right behavior, not just the same coverage\. The bigger goal is that it does not happen again, so the next phase starts with a strategy for tests, docs and code\. More on that in part 2\./
-      - listitem:
-        - strong: "/compactor in a real run:"
-        - text: It has tests and is well worked out, but only a real run shows how well it works. I expect far fewer stalls, which cost me time on Friday.
-      - listitem:
-        - strong: "Smart routing:"
-        - text: I will probably need smart routing for model and effort. Each task then gets the model and the effort level it needs. That saves tokens, so the next run does not stop at the token limit.
-      - listitem:
-        - strong: "Resource logging:"
-        - text: I will log CPU and RAM during the whole run, which I did not do last time.
-    - heading "Conclusion" [level=2]
-    - paragraph: "This run was my first real step toward agent factories, and it confirmed four things for me:"
-    - list:
-      - listitem:
-        - strong: "API design decides the result:"
-        - text: When you think the API and the interfaces through with Claude and keep full control, the agent builds what you had in mind. The internals matter much less for that, but they still matter to me, because tests and docs grew more than needed and some functions may not be needed at all.
-      - listitem:
-        - strong: "A new library needs full control:"
-        - text: A library you start greenfield should be built step by step under close control, not in a long run on its own.
-      - listitem:
-        - strong: "Knowledge has to survive compaction:"
-        - text: The most important lesson of this run.
-        - strong: /compactor
-        - text: keeps the loop going until the task is done. After every compaction it knows where to go on, and its knowledge is up to date. Claude’s default auto-compacting loses knowledge and leaves unfinished work standing.
-      - listitem:
-        - strong: "A migration needs an overview:"
-        - text: In a long migration you have to keep track of what changes where. That is why I built
-        - strong: /show-impact
-        - text: .
-    - complementary:
-      - paragraph:
-        - strong: "Coming next:"
-        - text: This is part 1 of a series. Part 2 is a separate article about phase 2, the actual migration, with the test strategy and what I improved for it. It follows once phase 2 is done.
-    - link "#ai":
-      - /url: /tags/ai
-    - link "#coding-agents":
-      - /url: /tags/coding-agents
-    - link "#llm":
-      - /url: /tags/llm
-    - button "Copy link": Share
-  - heading "Read Next" [level=2]
-  - link /Generating Code Is Cheap, Engineering Is Not September 2, \d+ \(Updated on September 3, \d+ \) Generating code has become cheap\. Building good software has not\. AI takes over more of the implementation, and engineers move one level higher\. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business\. Read Post/:
-    - /url: /blog/code-is-cheap-engineering-is-not/
-    - heading "Generating Code Is Cheap, Engineering Is Not" [level=3]
-    - time: /September 2, \d+/
-    - text: (Updated on
-    - time: /September 3, \d+/
-    - text: ) Generating code has become cheap. Building good software has not. AI takes over more of the implementation, and engineers move one level higher. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business. Read Post
-    - img
+        - heading "Generating Code Is Cheap, Engineering Is Not" [level=3]
+        - time: /September 2, \d+/
+        - text: (Updated on
+        - time: /September 3, \d+/
+        - text: ) Generating code has become cheap. Building good software has not. AI takes over more of the implementation, and engineers move one level higher. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business. Read Post
+        - img
 - contentinfo:
-  - link "Contact":
-    - /url: /contact
-  - link "Imprint":
-    - /url: /imprint
-  - link "Privacy":
-    - /url: /privacy
-  - link "Twitter":
-    - /url: https://twitter.com/Bitcollage
-  - link "Github":
-    - /url: https://github.com/SerkanSipahi
-  - paragraph: /© \d+ honey\.glass\. All rights reserved\./
+    - link "Contact":
+        - /url: /contact
+    - link "Imprint":
+        - /url: /imprint
+    - link "Privacy":
+        - /url: /privacy
+    - link "Twitter":
+        - /url: https://twitter.com/Bitcollage
+    - link "Github":
+        - /url: https://github.com/SerkanSipahi
+    - paragraph: /© \d+ honey\.glass\. All rights reserved\./
