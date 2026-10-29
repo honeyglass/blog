@@ -24,9 +24,9 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const resultsDir = `${root}test-results`;
 
-const bold = (s) => `\x1b[1m${s}\x1b[0m`;
-const dim = (s) => `\x1b[2m${s}\x1b[0m`;
-const yellow = (s) => `\x1b[33m${s}\x1b[0m`;
+const bold = s => `\x1b[1m${s}\x1b[0m`;
+const dim = s => `\x1b[2m${s}\x1b[0m`;
+const yellow = s => `\x1b[33m${s}\x1b[0m`;
 
 /**
  * Suites whose failures can legitimately be resolved by accepting the new
@@ -34,34 +34,34 @@ const yellow = (s) => `\x1b[33m${s}\x1b[0m`;
  * assertion - offering to "update" those would be nonsense.
  */
 const SUITES = [
-    {
-        project: 'visual',
-        label: 'screenshot baseline',
-        command: ['run', 'test:visual:update'],
-        /* CI reads the -linux half, which only the workflow can regenerate. */
-        ciHint: 'Run the "Update visual baselines" workflow (Actions tab) on this branch.'
-    },
-    {
-        project: 'content',
-        label: 'aria baseline',
-        command: ['run', 'test:content:update'],
-        ciHint: 'Run the "Update content baselines" workflow (Actions tab) on this branch.'
-    }
+  {
+    project: 'visual',
+    label: 'screenshot baseline',
+    command: ['run', 'test:visual:update'],
+    /* CI reads the -linux half, which only the workflow can regenerate. */
+    ciHint: 'Run the "Update visual baselines" workflow (Actions tab) on this branch.',
+  },
+  {
+    project: 'content',
+    label: 'aria baseline',
+    command: ['run', 'test:content:update'],
+    ciHint: 'Run the "Update content baselines" workflow (Actions tab) on this branch.',
+  },
 ];
 
 function run(command, args) {
-    return new Promise((resolve) => {
-        const child = spawn(command, args, { cwd: root, stdio: 'inherit', shell: false });
-        child.on('close', (code) => resolve(code ?? 1));
-        child.on('error', () => resolve(1));
-    });
+  return new Promise(resolve => {
+    const child = spawn(command, args, { cwd: root, stdio: 'inherit', shell: false });
+    child.on('close', code => resolve(code ?? 1));
+    child.on('error', () => resolve(1));
+  });
 }
 
 function failedFolders() {
-    if (!existsSync(resultsDir)) return [];
-    return readdirSync(resultsDir, { withFileTypes: true })
-        .filter((e) => e.isDirectory())
-        .map((e) => e.name);
+  if (!existsSync(resultsDir)) return [];
+  return readdirSync(resultsDir, { withFileTypes: true })
+    .filter(e => e.isDirectory())
+    .map(e => e.name);
 }
 
 const args = process.argv.slice(2);
@@ -70,9 +70,9 @@ const code = await run('npx', ['playwright', 'test', ...args]);
 if (code === 0) process.exit(0);
 
 const folders = failedFolders();
-const affected = SUITES.map((suite) => ({
-    ...suite,
-    failing: folders.filter((f) => f.endsWith(`-${suite.project}`)).length
+const affected = SUITES.map(suite => ({
+  ...suite,
+  failing: folders.filter(f => f.endsWith(`-${suite.project}`)).length,
 })).filter(({ failing }) => failing > 0);
 
 if (affected.length === 0) process.exit(code);
@@ -82,48 +82,48 @@ const interactive = process.stdin.isTTY && process.stdout.isTTY && !process.env.
 
 /* Playwright already printed the failing test names right above us. */
 for (const suite of affected) {
-    const plural = suite.failing === 1 ? '' : 's';
-    console.log(
-        `\n${yellow('▸')} ${bold(`${suite.failing} ${suite.label}${plural} did not match.`)}`
-    );
-    if (process.env.CI) console.log(dim(`  ${suite.ciHint}`));
+  const plural = suite.failing === 1 ? '' : 's';
+  console.log(
+    `\n${yellow('▸')} ${bold(`${suite.failing} ${suite.label}${plural} did not match.`)}`,
+  );
+  if (process.env.CI) console.log(dim(`  ${suite.ciHint}`));
 }
 console.log(dim('\n  Review the diffs above - only accept them if the change is intended.'));
 
-const commands = affected.map((suite) => `pnpm ${suite.command.join(' ')}`);
+const commands = affected.map(suite => `pnpm ${suite.command.join(' ')}`);
 if (!process.env.CI) {
-    console.log(dim(`  Accept with: ${commands.join(' && ')}`));
+  console.log(dim(`  Accept with: ${commands.join(' && ')}`));
 }
 
 if (!interactive) process.exit(code);
 
 /* One question for everything, so a single y settles a run where both broke. */
 const question =
-    affected.length === 1
-        ? `\n  Do you want to run '${commands[0]}' now? [y/N] `
-        : `\n  Do you want to run all ${affected.length} updates now? [y/N] `;
+  affected.length === 1
+    ? `\n  Do you want to run '${commands[0]}' now? [y/N] `
+    : `\n  Do you want to run all ${affected.length} updates now? [y/N] `;
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 let answer = '';
 try {
-    answer = await rl.question(question);
+  answer = await rl.question(question);
 } catch {
-    /* Ctrl+C, Ctrl+D or a closed stdin - treat silence as "no". */
-    console.log();
+  /* Ctrl+C, Ctrl+D or a closed stdin - treat silence as "no". */
+  console.log();
 } finally {
-    rl.close();
+  rl.close();
 }
 
 if (!['y', 'yes'].includes(answer.trim().toLowerCase())) process.exit(code);
 
 for (const suite of affected) {
-    const updateCode = await run('pnpm', suite.command);
-    if (updateCode !== 0) {
-        console.log(
-            `\n${yellow('!')} ${bold('The update run reported failures - check its output above.')}`
-        );
-        process.exit(updateCode);
-    }
+  const updateCode = await run('pnpm', suite.command);
+  if (updateCode !== 0) {
+    console.log(
+      `\n${yellow('!')} ${bold('The update run reported failures - check its output above.')}`,
+    );
+    process.exit(updateCode);
+  }
 }
 
 console.log(`\n${yellow('▸')} ${bold('Baselines updated. Re-run to confirm they are green.')}`);

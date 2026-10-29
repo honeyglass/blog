@@ -10,5 +10,5 @@ import type { Page } from '@playwright/test';
  * fixture: a test must not go red because someone else's CDN had a bad day.
  */
 export async function blockThirdParty(page: Page): Promise<void> {
-    await page.route(/giscus\.app/, (route) => route.abort());
+  await page.route(/giscus\.app/, route => route.abort());
 }

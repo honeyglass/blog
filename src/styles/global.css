@@ -4,58 +4,58 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans:
-        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: 'Newsreader', ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 }
 
 @utility text-main {
-    color: rgb(var(--color-text-main));
+  color: rgb(var(--color-text-main));
 }
 
 @utility bg-main {
-    background-color: rgb(var(--color-bg-main));
+  background-color: rgb(var(--color-bg-main));
 }
 
 @utility bg-muted {
-    background-color: rgb(var(--color-bg-muted));
+  background-color: rgb(var(--color-bg-muted));
 }
 
 @utility border-main {
-    border-color: rgb(var(--color-border-main));
+  border-color: rgb(var(--color-border-main));
 }
 
 body {
-    font-family: 'Roboto', sans-serif;
+  font-family: 'Roboto', sans-serif;
 }
 
 h1,
 h2 {
-    text-align: start;
+  text-align: start;
 }
 
 h2,
 blockquote {
-    hyphens: none;
+  hyphens: none;
 }
 
 @layer base {
-    :root {
-        --color-text-main: 23 23 23; /* #171717 */
-        --color-bg-main: 242 241 236; /* #F2F1EC */
-        --color-bg-muted: 234 233 225; /* #EAE9E1 */
-        --color-border-main: 23 23 23; /* #171717 */
-    }
-    html.dark {
-        --color-text-main: 242 241 236; /* #F2F1EC */
-        --color-bg-main: 23 23 23; /* #171717 */
-        --color-bg-muted: 36 36 36; /* #242424 */
-        --color-border-main: 242 241 236; /* #F2F1EC */
-    }
+  :root {
+    --color-text-main: 23 23 23; /* #171717 */
+    --color-bg-main: 242 241 236; /* #F2F1EC */
+    --color-bg-muted: 234 233 225; /* #EAE9E1 */
+    --color-border-main: 23 23 23; /* #171717 */
+  }
+  html.dark {
+    --color-text-main: 242 241 236; /* #F2F1EC */
+    --color-bg-main: 23 23 23; /* #171717 */
+    --color-bg-muted: 36 36 36; /* #242424 */
+    --color-border-main: 242 241 236; /* #F2F1EC */
+  }
 
-    /* Cyan */
-    /*
+  /* Cyan */
+  /*
     :root {
         --color-text-main: 22 42 43;
         --color-bg-main: 214 224 226;
@@ -70,8 +70,8 @@ blockquote {
     }
     */
 
-    /* Green */
-    /*
+  /* Green */
+  /*
     :root {
         --color-text-main: 58 66 56;
         --color-bg-main: 243 239 230;
@@ -93,60 +93,60 @@ blockquote {
  * output, where the intended Newsreader stack collapsed to its last entry.
  */
 .prose-dante {
-    --tw-prose-body: rgb(var(--color-text-main) / 100%);
-    --tw-prose-headings: rgb(var(--color-text-main) / 100%);
-    --tw-prose-lead: rgb(var(--color-text-main) / 100%);
-    --tw-prose-links: rgb(var(--color-text-main) / 100%);
-    --tw-prose-bold: rgb(var(--color-text-main) / 100%);
-    --tw-prose-counters: rgb(var(--color-text-main) / 100%);
-    --tw-prose-bullets: rgb(var(--color-text-main) / 100%);
-    --tw-prose-hr: rgb(var(--color-border-main) / 100%);
-    --tw-prose-quotes: rgb(var(--color-text-main) / 100%);
-    --tw-prose-quote-borders: rgb(var(--color-border-main) / 100%);
-    --tw-prose-captions: rgb(var(--color-text-main) / 100%);
-    --tw-prose-code: rgb(var(--color-text-main) / 100%);
-    --tw-prose-pre-code: #f4f4f5;
-    --tw-prose-pre-bg: #27272a;
-    --tw-prose-th-borders: rgb(var(--color-border-main) / 100%);
-    --tw-prose-td-borders: rgb(var(--color-border-main) / 100%);
+  --tw-prose-body: rgb(var(--color-text-main) / 100%);
+  --tw-prose-headings: rgb(var(--color-text-main) / 100%);
+  --tw-prose-lead: rgb(var(--color-text-main) / 100%);
+  --tw-prose-links: rgb(var(--color-text-main) / 100%);
+  --tw-prose-bold: rgb(var(--color-text-main) / 100%);
+  --tw-prose-counters: rgb(var(--color-text-main) / 100%);
+  --tw-prose-bullets: rgb(var(--color-text-main) / 100%);
+  --tw-prose-hr: rgb(var(--color-border-main) / 100%);
+  --tw-prose-quotes: rgb(var(--color-text-main) / 100%);
+  --tw-prose-quote-borders: rgb(var(--color-border-main) / 100%);
+  --tw-prose-captions: rgb(var(--color-text-main) / 100%);
+  --tw-prose-code: rgb(var(--color-text-main) / 100%);
+  --tw-prose-pre-code: #f4f4f5;
+  --tw-prose-pre-bg: #27272a;
+  --tw-prose-th-borders: rgb(var(--color-border-main) / 100%);
+  --tw-prose-td-borders: rgb(var(--color-border-main) / 100%);
 }
 
 .prose :where(a):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-    font-weight: 400;
-    text-decoration: underline;
-    text-decoration-style: dashed;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
 }
 
 .prose :where(a):not(:where([class~='not-prose'], [class~='not-prose'] *)):hover {
-    text-decoration-style: solid;
+  text-decoration-style: solid;
 }
 
 .prose :where(h1, h2, h3, h4, h5, h6):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-    font-family: serif;
-    font-weight: 500;
+  font-family: serif;
+  font-weight: 500;
 }
 
 .prose :where(blockquote):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-    border: 0;
-    font-family: serif;
-    font-size: 1.3125em;
-    font-style: italic;
-    font-weight: 400;
-    line-height: 1.4;
-    padding-left: 0;
+  border: 0;
+  font-family: serif;
+  font-size: 1.3125em;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.4;
+  padding-left: 0;
 }
 
 .prose-lg :where(blockquote):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-    padding-left: 0;
+  padding-left: 0;
 }
 
 @media (min-width: 640px) {
-    .prose :where(blockquote):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
-        font-size: 1.66667em;
-        line-height: 1.3;
-        /* sm:prose-xl won this value in the v3 cascade */
-        padding-left: 1.0666667em;
-    }
+  .prose :where(blockquote):not(:where([class~='not-prose'], [class~='not-prose'] *)) {
+    font-size: 1.66667em;
+    line-height: 1.3;
+    /* sm:prose-xl won this value in the v3 cascade */
+    padding-left: 1.0666667em;
+  }
 }

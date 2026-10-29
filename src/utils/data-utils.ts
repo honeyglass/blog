@@ -6,7 +6,7 @@ import { slugify } from './common-utils';
  * only reads under `astro dev` (see src/content.config.ts).
  */
 export function isDraft(post: CollectionEntry<'blog'>) {
-    return post.filePath?.startsWith('src/drafts/') === true;
+  return post.filePath?.startsWith('src/drafts/') === true;
 }
 
 /**
@@ -20,40 +20,38 @@ export function isDraft(post: CollectionEntry<'blog'>) {
  * `import.meta.env.DEV` is true only for `astro dev`.
  */
 export async function getPublishedPosts() {
-    return (
-        await getCollection(
-            'blog',
-            (post) => !post.data.hidden && (import.meta.env.DEV || !isDraft(post))
-        )
-    ).sort(sortItemsByDateDesc);
+  return (
+    await getCollection(
+      'blog',
+      post => !post.data.hidden && (import.meta.env.DEV || !isDraft(post)),
+    )
+  ).sort(sortItemsByDateDesc);
 }
 
 export function sortItemsByDateDesc(
-    itemA: CollectionEntry<'blog' | 'projects'>,
-    itemB: CollectionEntry<'blog' | 'projects'>
+  itemA: CollectionEntry<'blog' | 'projects'>,
+  itemB: CollectionEntry<'blog' | 'projects'>,
 ) {
-    return new Date(itemB.data.publishDate).getTime() - new Date(itemA.data.publishDate).getTime();
+  return new Date(itemB.data.publishDate).getTime() - new Date(itemA.data.publishDate).getTime();
 }
 
 export function getAllTags(posts: CollectionEntry<'blog'>[]) {
-    const tags: string[] = [
-        ...new Set(posts.flatMap((post) => post.data.tags || []).filter(Boolean))
-    ];
-    return tags
-        .map((tag) => {
-            return {
-                name: tag,
-                slug: slugify(tag)
-            };
-        })
-        .filter((obj, pos, arr) => {
-            return arr.map((mapObj) => mapObj.slug).indexOf(obj.slug) === pos;
-        });
+  const tags: string[] = [...new Set(posts.flatMap(post => post.data.tags || []).filter(Boolean))];
+  return tags
+    .map(tag => {
+      return {
+        name: tag,
+        slug: slugify(tag),
+      };
+    })
+    .filter((obj, pos, arr) => {
+      return arr.map(mapObj => mapObj.slug).indexOf(obj.slug) === pos;
+    });
 }
 
 export function getPostsByTag(posts: CollectionEntry<'blog'>[], tagSlug: string) {
-    const filteredPosts: CollectionEntry<'blog'>[] = posts.filter((post) =>
-        (post.data.tags || []).map((tag) => slugify(tag)).includes(tagSlug)
-    );
-    return filteredPosts;
+  const filteredPosts: CollectionEntry<'blog'>[] = posts.filter(post =>
+    (post.data.tags || []).map(tag => slugify(tag)).includes(tagSlug),
+  );
+  return filteredPosts;
 }

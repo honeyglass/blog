@@ -23,198 +23,198 @@ const baseURL = process.env.BASE_URL ?? 'http://localhost:4321/';
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-    testDir: './tests',
-    /* Run tests in files in parallel */
-    fullyParallel: true,
-    /* Fail the build on CI if you accidentally left test.only in the source code. */
-    forbidOnly: !!process.env.CI,
-    /* Retry on CI only */
-    retries: process.env.CI ? 2 : 0,
+  testDir: './tests',
+  /* Run tests in files in parallel */
+  fullyParallel: true,
+  /* Fail the build on CI if you accidentally left test.only in the source code. */
+  forbidOnly: !!process.env.CI,
+  /* Retry on CI only */
+  retries: process.env.CI ? 2 : 0,
+  /*
+   * Playwright defaults to 'missing', which silently writes a baseline for
+   * any snapshot that has none - on CI that would hide a page nobody ever
+   * reviewed behind a workspace that is thrown away afterwards. CI must only
+   * ever compare. The update-*-baselines workflows pass --update-snapshots
+   * explicitly, and the CLI flag wins over this.
+   */
+  updateSnapshots: process.env.CI ? 'none' : 'missing',
+  /* One worker locally to keep the machine responsive, all cores in CI. */
+  workers: process.env.CI ? '100%' : 1,
+  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
+  reporter: 'html',
+  expect: {
+    toHaveScreenshot: {
+      /* Tolerate sub-percent rendering noise; alert on real layout changes. */
+      maxDiffPixelRatio: 0.02,
+    },
+    toMatchAriaSnapshot: {
+      /*
+       * Keep the aria baselines in one readable folder instead of the
+       * default `<spec>-snapshots/`. No {projectName} on purpose: the
+       * accessibility tree is engine independent, so the content project
+       * and the browser flow tests share the same expectation files.
+       */
+      pathTemplate: '{testDir}/expect-contents/{arg}{ext}',
+    },
+  },
+  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
+  use: {
+    /* Base URL to use in actions like `await page.goto('/')`. */
+    baseURL,
+
+    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+    trace: 'on-first-retry',
+  },
+
+  /* Configure projects for major browsers */
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: [
+        '**/visual.spec.ts',
+        '**/content.spec.ts',
+        '**/baseline-parity.spec.ts',
+        '**/drafts.*.spec.ts',
+        '**/tooling.spec.ts',
+        '**/watcher.spec.ts',
+      ],
+    },
+
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testIgnore: [
+        '**/visual.spec.ts',
+        '**/content.spec.ts',
+        '**/baseline-parity.spec.ts',
+        '**/drafts.*.spec.ts',
+        '**/tooling.spec.ts',
+        '**/watcher.spec.ts',
+      ],
+    },
+
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testIgnore: [
+        '**/visual.spec.ts',
+        '**/content.spec.ts',
+        '**/baseline-parity.spec.ts',
+        '**/drafts.*.spec.ts',
+        '**/tooling.spec.ts',
+        '**/watcher.spec.ts',
+      ],
+    },
+
     /*
-     * Playwright defaults to 'missing', which silently writes a baseline for
-     * any snapshot that has none - on CI that would hide a page nobody ever
-     * reviewed behind a workspace that is thrown away afterwards. CI must only
-     * ever compare. The update-*-baselines workflows pass --update-snapshots
-     * explicitly, and the CLI flag wins over this.
+     * The route sweep runs on a single engine so that a missing baseline is
+     * written exactly once - three parallel projects would race on the same
+     * file. The browser-specific flow tests still read those baselines.
      */
-    updateSnapshots: process.env.CI ? 'none' : 'missing',
-    /* One worker locally to keep the machine responsive, all cores in CI. */
-    workers: process.env.CI ? '100%' : 1,
-    /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-    reporter: 'html',
-    expect: {
-        toHaveScreenshot: {
-            /* Tolerate sub-percent rendering noise; alert on real layout changes. */
-            maxDiffPixelRatio: 0.02
-        },
-        toMatchAriaSnapshot: {
-            /*
-             * Keep the aria baselines in one readable folder instead of the
-             * default `<spec>-snapshots/`. No {projectName} on purpose: the
-             * accessibility tree is engine independent, so the content project
-             * and the browser flow tests share the same expectation files.
-             */
-            pathTemplate: '{testDir}/expect-contents/{arg}{ext}'
-        }
-    },
-    /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-    use: {
-        /* Base URL to use in actions like `await page.goto('/')`. */
-        baseURL,
-
-        /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-        trace: 'on-first-retry'
+    {
+      name: 'content',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/content.spec.ts',
     },
 
-    /* Configure projects for major browsers */
-    projects: [
-        {
-            name: 'chromium',
-            use: { ...devices['Desktop Chrome'] },
-            testIgnore: [
-                '**/visual.spec.ts',
-                '**/content.spec.ts',
-                '**/baseline-parity.spec.ts',
-                '**/drafts.*.spec.ts',
-                '**/tooling.spec.ts',
-                '**/watcher.spec.ts'
-            ]
-        },
+    /* Visual regression runs on a single engine to keep baselines stable */
+    {
+      name: 'visual',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/visual.spec.ts',
+      /*
+       * Above Playwright's 30s default, which the screenshot assertion in
+       * visual.spec.ts has to fit inside: the longest article is ~23_000px
+       * tall and needs several capture+compare rounds before its height
+       * settles. 30s held when this project ran alone and timed out as soon
+       * as the content project ran next to it.
+       */
+      timeout: 90_000,
+    },
 
-        {
-            name: 'firefox',
-            use: { ...devices['Desktop Firefox'] },
-            testIgnore: [
-                '**/visual.spec.ts',
-                '**/content.spec.ts',
-                '**/baseline-parity.spec.ts',
-                '**/drafts.*.spec.ts',
-                '**/tooling.spec.ts',
-                '**/watcher.spec.ts'
-            ]
-        },
+    /*
+     * The parity guard is a plain file check, not a snapshot test. It gets
+     * its own project so that --update-snapshots runs never trip over it.
+     */
+    {
+      name: 'baselines',
+      testMatch: '**/baseline-parity.spec.ts',
+    },
 
-        {
-            name: 'webkit',
-            use: { ...devices['Desktop Safari'] },
-            testIgnore: [
-                '**/visual.spec.ts',
-                '**/content.spec.ts',
-                '**/baseline-parity.spec.ts',
-                '**/drafts.*.spec.ts',
-                '**/tooling.spec.ts',
-                '**/watcher.spec.ts'
-            ]
-        },
+    /*
+     * The two halves of the drafts contract (src/drafts/ is dev-only, see
+     * README "Writing"). The build half runs against the preview like every
+     * other suite. The dev half starts its own `astro dev` on port 4323
+     * inside the spec, so it is not tied to `webServer` below and runs its
+     * tests serially against that one server.
+     */
+    {
+      name: 'drafts-build',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/drafts.build.spec.ts',
+    },
+    {
+      name: 'drafts-dev',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/drafts.dev.spec.ts',
+      fullyParallel: false,
+      /* First request against a cold dev server compiles the page. */
+      timeout: 60_000,
+    },
 
-        /*
-         * The route sweep runs on a single engine so that a missing baseline is
-         * written exactly once - three parallel projects would race on the same
-         * file. The browser-specific flow tests still read those baselines.
-         */
-        {
-            name: 'content',
-            use: { ...devices['Desktop Chrome'] },
-            testMatch: '**/content.spec.ts'
-        },
+    /*
+     * Our own tooling - the watcher's route diff and this config's BASE_URL
+     * override. Plain Node checks, no browser and no server involved.
+     */
+    {
+      name: 'tooling',
+      testMatch: '**/tooling.spec.ts',
+    },
 
-        /* Visual regression runs on a single engine to keep baselines stable */
-        {
-            name: 'visual',
-            use: { ...devices['Desktop Chrome'] },
-            testMatch: '**/visual.spec.ts',
-            /*
-             * Above Playwright's 30s default, which the screenshot assertion in
-             * visual.spec.ts has to fit inside: the longest article is ~23_000px
-             * tall and needs several capture+compare rounds before its height
-             * settles. 30s held when this project ran alone and timed out as soon
-             * as the content project ran next to it.
-             */
-            timeout: 90_000
-        },
+    /*
+     * The watcher's publish flow, end to end, in a throwaway copy of the
+     * project (see the spec). Slow by nature - it builds and runs both
+     * suites twice - and serial, because two copies would fight over the
+     * preview port.
+     */
+    {
+      name: 'watcher',
+      testMatch: '**/watcher.spec.ts',
+      fullyParallel: false,
+    },
 
-        /*
-         * The parity guard is a plain file check, not a snapshot test. It gets
-         * its own project so that --update-snapshots runs never trip over it.
-         */
-        {
-            name: 'baselines',
-            testMatch: '**/baseline-parity.spec.ts'
-        },
+    /* Test against mobile viewports. */
+    // {
+    //   name: 'Mobile Chrome',
+    //   use: { ...devices['Pixel 5'] },
+    // },
+    // {
+    //   name: 'Mobile Safari',
+    //   use: { ...devices['iPhone 12'] },
+    // },
 
-        /*
-         * The two halves of the drafts contract (src/drafts/ is dev-only, see
-         * README "Writing"). The build half runs against the preview like every
-         * other suite. The dev half starts its own `astro dev` on port 4323
-         * inside the spec, so it is not tied to `webServer` below and runs its
-         * tests serially against that one server.
-         */
-        {
-            name: 'drafts-build',
-            use: { ...devices['Desktop Chrome'] },
-            testMatch: '**/drafts.build.spec.ts'
-        },
-        {
-            name: 'drafts-dev',
-            use: { ...devices['Desktop Chrome'] },
-            testMatch: '**/drafts.dev.spec.ts',
-            fullyParallel: false,
-            /* First request against a cold dev server compiles the page. */
-            timeout: 60_000
-        },
+    /* Test against branded browsers. */
+    // {
+    //   name: 'Microsoft Edge',
+    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
+    // },
+    // {
+    //   name: 'Google Chrome',
+    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
+    // },
+  ],
 
-        /*
-         * Our own tooling - the watcher's route diff and this config's BASE_URL
-         * override. Plain Node checks, no browser and no server involved.
-         */
-        {
-            name: 'tooling',
-            testMatch: '**/tooling.spec.ts'
-        },
-
-        /*
-         * The watcher's publish flow, end to end, in a throwaway copy of the
-         * project (see the spec). Slow by nature - it builds and runs both
-         * suites twice - and serial, because two copies would fight over the
-         * preview port.
-         */
-        {
-            name: 'watcher',
-            testMatch: '**/watcher.spec.ts',
-            fullyParallel: false
-        }
-
-        /* Test against mobile viewports. */
-        // {
-        //   name: 'Mobile Chrome',
-        //   use: { ...devices['Pixel 5'] },
-        // },
-        // {
-        //   name: 'Mobile Safari',
-        //   use: { ...devices['iPhone 12'] },
-        // },
-
-        /* Test against branded browsers. */
-        // {
-        //   name: 'Microsoft Edge',
-        //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-        // },
-        // {
-        //   name: 'Google Chrome',
-        //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-        // },
-    ],
-
-    /* Run your local dev server before starting the tests */
-    webServer: {
-        /*
-         * Astro 7 daemonizes `astro preview`, so the start command exits
-         * immediately; keep a foreground process alive via `logs --follow`
-         * so Playwright does not treat the server as crashed.
-         */
-        command: 'npx astro preview && npx astro preview logs --follow',
-        url: baseURL,
-        timeout: 15 * 1000,
-        reuseExistingServer: !process.env.CI
-    }
+  /* Run your local dev server before starting the tests */
+  webServer: {
+    /*
+     * Astro 7 daemonizes `astro preview`, so the start command exits
+     * immediately; keep a foreground process alive via `logs --follow`
+     * so Playwright does not treat the server as crashed.
+     */
+    command: 'npx astro preview && npx astro preview logs --follow',
+    url: baseURL,
+    timeout: 15 * 1000,
+    reuseExistingServer: !process.env.CI,
+  },
 });

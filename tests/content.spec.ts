@@ -21,11 +21,11 @@ import { blockThirdParty } from './stub-third-party';
  */
 
 for (const path of publicRoutes()) {
-    test(`content: ${path}`, async ({ page }) => {
-        await blockThirdParty(page);
-        await page.goto(path);
-        await expect(page.locator('body')).toMatchAriaSnapshot({
-            name: `${routeName(path)}.aria.yml`
-        });
+  test(`content: ${path}`, async ({ page }) => {
+    await blockThirdParty(page);
+    await page.goto(path);
+    await expect(page.locator('body')).toMatchAriaSnapshot({
+      name: `${routeName(path)}.aria.yml`,
     });
+  });
 }

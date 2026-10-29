@@ -8,46 +8,48 @@
  * share one rhythm.
  */
 type Props = {
-    /** The bold lead-in, e.g. 'Artifact'; without it the note is a plain lead. */
-    label?: string;
+  /** The bold lead-in, e.g. 'Artifact'; without it the note is a plain lead. */
+  label?: string;
 };
 
 const { label } = Astro.props;
 ---
 
 <aside class="note not-prose">
-    <p>{label && <strong>{label}:</strong>} <slot /></p>
+  <p>
+    {label && <strong>{label}:</strong>} <slot />
+  </p>
 </aside>
 
 <style>
+  .note {
+    margin: 2rem 0;
+    padding: 1em 1.25em;
+    border-left: 2px solid rgb(var(--color-border-main));
+    background-color: rgb(var(--color-bg-muted));
+    border-radius: 0 6px 6px 0;
+    color: rgb(var(--color-text-main));
+    font-size: 0.875em;
+    font-weight: 300;
+    line-height: 1.6;
+    text-align: start;
+    hyphens: manual;
+  }
+
+  @media (min-width: 640px) {
     .note {
-        margin: 2rem 0;
-        padding: 1em 1.25em;
-        border-left: 2px solid rgb(var(--color-border-main));
-        background-color: rgb(var(--color-bg-muted));
-        border-radius: 0 6px 6px 0;
-        color: rgb(var(--color-text-main));
-        font-size: 0.875em;
-        font-weight: 300;
-        line-height: 1.6;
-        text-align: start;
-        hyphens: manual;
+      margin: 2.5rem 0;
     }
+  }
 
-    @media (min-width: 640px) {
-        .note {
-            margin: 2.5rem 0;
-        }
-    }
+  /* :global() also reaches bold text that comes through the slot. */
+  .note :global(strong) {
+    font-weight: 600;
+  }
 
-    /* :global() also reaches bold text that comes through the slot. */
-    .note :global(strong) {
-        font-weight: 600;
-    }
-
-    /* The text comes through the slot, so a scoped selector would not reach its links. */
-    .note :global(a) {
-        text-decoration: underline;
-        text-underline-offset: 2px;
-    }
+  /* The text comes through the slot, so a scoped selector would not reach its links. */
+  .note :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 </style>
