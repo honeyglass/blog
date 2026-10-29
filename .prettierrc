@@ -1,14 +1,9 @@
 {
-    "printWidth": 100,
-    "singleQuote": true,
-    "trailingComma": "none",
-    "tabWidth": 4,
-    "overrides": [
-        {
-            "files": ["*.md", "*.mdx", "*.yaml", "*.yml"],
-            "options": {
-                "tabWidth": 2
-            }
-        }
-    ]
+  "semi": true,
+  "trailingComma": "all",
+  "singleQuote": true,
+  "printWidth": 100,
+  "tabWidth": 2,
+  "arrowParens": "avoid",
+  "plugins": ["prettier-plugin-astro", "prettier-plugin-tailwindcss"]
 }
