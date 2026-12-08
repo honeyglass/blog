@@ -414,7 +414,8 @@ builds the site on a linux runner, runs the visual project with
 `--update-snapshots`, and opens a pull request `chore/update-visual-baselines`
 that contains only the changed `*-linux.png`. It never touches darwin files and
 never writes into `main` directly, so the new screenshots are reviewed like any
-other change.
+other change. The GitHub App `honeyglass-baseline-update` opens the pull request,
+so CI starts on it as on any other pull request.
 
 **Step 3 — review and merge.** Open the pull request, look at the changed
 screenshots (GitHub renders a before/after slider for PNGs), and merge when they
@@ -512,6 +513,16 @@ secret:
 | :---------------------- | :----------------------------- |
 | `CLOUDFLARE_API_TOKEN`  | the custom token created above |
 | `CLOUDFLARE_ACCOUNT_ID` | the account ID copied above    |
+
+The two baseline update workflows read two organization secrets, shared with this
+repository only. Their `pull-request` job creates the token of the GitHub App
+`honeyglass-baseline-update` from them. Set each with
+`gh secret set <name> --org honeyglass --visibility selected --repos blog`:
+
+| Secret                        | Value                      |
+| :---------------------------- | :------------------------- |
+| `BASELINE_UPDATE_CLIENT_ID`   | the client ID of the app   |
+| `BASELINE_UPDATE_PRIVATE_KEY` | the private key of the app |
 
 ### Build budget
 
