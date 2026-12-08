@@ -13,9 +13,9 @@ jobs:
       # hooks (commitizen needs a TTY).
       HUSKY: '0'
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -30,7 +30,7 @@ jobs:
         # accept an intentional content change on an existing page.
         run: pnpm exec playwright test --project=content --update-snapshots
       - name: Open pull request with updated baselines
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           add-paths: tests/expect-contents/*.aria.yml
           branch: chore/update-content-baselines
