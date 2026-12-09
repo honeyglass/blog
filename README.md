@@ -215,9 +215,10 @@ What "listed" means for a draft in `astro dev`:
   test suites, not the deployed site. A draft can never change how a public page
   renders, so the aria and screenshot baselines stay stable while it is written.
 
-`hidden: true` parks a draft you do not want to see for a while. Drafts are committed
-like any other file — nothing here is gitignored, so a draft's source is public in
-the repository, just not on the site.
+`hidden: true` parks a draft you do not want to see for a while. Drafts are never
+committed: `.gitignore` names the whole `src/drafts/` folder, so a draft stays on your
+machine, out of the repository and off the site. A fresh clone has no `src/drafts/`;
+create it for your first draft.
 
 How it works: `src/content.config.ts` gives the collection two glob sources when
 `import.meta.env.DEV` is true and one otherwise; `getPublishedPosts()` in
@@ -266,15 +267,16 @@ already there, such as one an earlier run left behind or one of another worktree
 The two `drafts-*` projects guard the [Writing](#writing) contract from both sides.
 `drafts-build` runs against the preview like everything else and checks, for every
 file currently in `src/drafts/`, that it has no route, no sitemap entry, no card, no
-RSS item and no tag page of its own; with an empty folder it reports itself as
-skipped instead of passing on nothing. `drafts-dev` needs a real dev server, because
-the build never reads the folder: the spec starts its own `astro dev --ignore-lock`
-on a port the system picks (`--port 0`, foreground, no lock file, so a dev server you
-have running is neither seen nor disturbed), writes two fixture articles into
-`src/drafts/` — one plain, one `hidden: true` — and removes them afterwards. The fixture
-names are gitignored (`src/drafts/e2e-*`), so an interrupted run cannot commit them. Both
-projects run locally in `pnpm run test` and on CI in a `test` job each, so a dependency
-update that breaks the draft handling fails the pull request.
+RSS item and no tag page of its own; with an empty or missing folder it reports itself
+as skipped instead of passing on nothing. On CI that is always the case, since no draft
+is committed. `drafts-dev` needs a real dev server, because the build never reads the
+folder: the spec starts its own `astro dev --ignore-lock` on a port the system picks
+(`--port 0`, foreground, no lock file, so a dev server you have running is neither seen
+nor disturbed), writes two fixture articles into `src/drafts/` — one plain, one
+`hidden: true` — and removes them afterwards; it creates the folder when a fresh clone
+has none. The folder is gitignored, so an interrupted run cannot commit them.
+`drafts-dev` runs on CI too, so a dependency update that breaks the draft handling under
+`astro dev` fails the pull request.
 
 `tooling` covers the tooling itself rather than the site: the sitemap route diff in
 `scripts/lib/routes.ts` that lets `test:watch` notice a published draft, the servers a

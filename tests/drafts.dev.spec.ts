@@ -19,8 +19,9 @@ import { connectOptions } from './connect-options.ts';
  * the worker ends.
  *
  * Two fixture articles are written into `src/drafts/` for the duration of the
- * run and removed afterwards. Their names are gitignored (`src/drafts/e2e-*`),
- * so a crashed run cannot commit them by accident.
+ * run and removed afterwards; the folder is created when a fresh clone has
+ * none. `src/drafts/` is gitignored, so a crashed run cannot commit them by
+ * accident.
  *
  * What is checked, per src/content.config.ts and src/utils/data-utils.ts:
  *   - a draft is listed like a published post (archive, tag page, RSS, route)

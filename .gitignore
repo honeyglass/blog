@@ -25,5 +25,6 @@ pnpm-debug.log*
 /blob-report/
 /playwright/.cache/
 
-# fixtures written by tests/drafts.dev.spec.ts during a run
-src/drafts/e2e-*
+# draft articles, never committed (README, Writing); tests/drafts.dev.spec.ts writes its
+# fixtures here during a run
+src/drafts/
