@@ -576,6 +576,9 @@ token:
 
 - `Account | Cloudflare Pages | Edit`
 - `User | User Details | Read`
+- Account Resources: `Include` → the one account that holds honey-glass, not
+  `All accounts` (shown as "Account policy" in the new dashboard). A leaked token then
+  reaches no other account.
 
 **Account ID** — dash.cloudflare.com > honey.glass, scroll down to `Account ID`.
 
