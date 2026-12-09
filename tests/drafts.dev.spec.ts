@@ -2,7 +2,6 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect } from '@playwright/test';
-import { blockThirdParty } from './stub-third-party';
 
 /**
  * Drafts are visible under `astro dev` - and only there.
@@ -10,7 +9,8 @@ import { blockThirdParty } from './stub-third-party';
  * The build half of the contract lives in drafts.build.spec.ts. This half needs
  * a real dev server, because `astro build` never reads `src/drafts/` and the
  * preview of dist/ therefore cannot show what the folder does. The suite starts
- * its own `astro dev` on DEV_PORT with `--ignore-lock`: that runs in the
+ * its own `astro dev` on the project's baseURL (playwright.config.ts, which
+ * also lets the browser reach it) with `--ignore-lock`: that runs in the
  * foreground, writes no lock file and neither sees nor disturbs a dev server
  * you have running yourself. It is stopped when the worker ends.
  *
@@ -25,9 +25,6 @@ import { blockThirdParty } from './stub-third-party';
  *   - the id is the bare file name, so the URL is the one it will have once
  *     the file moves to src/content/blog/
  */
-
-const DEV_PORT = 4323;
-const DEV_URL = `http://localhost:${DEV_PORT}/`;
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const draftsDir = `${repoRoot}src/drafts`;
@@ -67,8 +64,9 @@ function removeFixtures() {
   rmSync(`${draftsDir}/${HIDDEN.slug}.md`, { force: true });
 }
 
-async function startDevServer(): Promise<ChildProcess> {
-  const child = spawn('npx', ['astro', 'dev', '--ignore-lock', '--port', String(DEV_PORT)], {
+async function startDevServer(url: string): Promise<ChildProcess> {
+  const port = new URL(url).port;
+  const child = spawn('npx', ['astro', 'dev', '--ignore-lock', '--port', port], {
     cwd: repoRoot,
     stdio: ['ignore', 'pipe', 'pipe'],
     // Astro 7 daemonizes `astro dev` on its own when it detects an AI agent
@@ -86,17 +84,17 @@ async function startDevServer(): Promise<ChildProcess> {
     if (child.exitCode !== null) {
       throw new Error(`astro dev exited with ${child.exitCode}:\n${output}`);
     }
-    // Vite moves to the next free port when DEV_PORT is taken; the tests
-    // would then hit whatever answers on DEV_PORT instead. Fail loudly.
+    // Vite moves to the next free port when the port is taken; the tests
+    // would then hit whatever answers on the port instead. Fail loudly.
     // Only the server's own "Local" line counts - astro also echoes the
     // URL of any other dev server it finds running.
     const other = output.match(/Local\s+https?:\/\/localhost:(\d+)/);
-    if (other && Number(other[1]) !== DEV_PORT) {
+    if (other && other[1] !== port) {
       child.kill();
-      throw new Error(`Port ${DEV_PORT} is taken; astro dev moved to ${other[1]}.`);
+      throw new Error(`Port ${port} is taken; astro dev moved to ${other[1]}.`);
     }
     try {
-      const response = await fetch(`${DEV_URL}blog/`);
+      const response = await fetch(new URL('blog/', url));
       if (response.ok) return child;
     } catch {
       /* not up yet */
@@ -104,17 +102,17 @@ async function startDevServer(): Promise<ChildProcess> {
     await new Promise(r => setTimeout(r, 250));
   }
   child.kill();
-  throw new Error(`astro dev did not answer on ${DEV_URL} within 60s:\n${output}`);
+  throw new Error(`astro dev did not answer on ${url} within 60s:\n${output}`);
 }
 
 const test = base.extend<object, { devServer: ChildProcess }>({
   devServer: [
     // eslint-disable-next-line no-empty-pattern
-    async ({}, use) => {
+    async ({}, use, workerInfo) => {
       writeFixtures();
       let child: ChildProcess | undefined;
       try {
-        child = await startDevServer();
+        child = await startDevServer(workerInfo.project.use.baseURL!);
         await use(child);
       } finally {
         child?.kill();
@@ -127,13 +125,7 @@ const test = base.extend<object, { devServer: ChildProcess }>({
   ],
 });
 
-test.use({ baseURL: DEV_URL });
-
 test.describe('a draft in src/drafts/ under astro dev', () => {
-  test.beforeEach(async ({ page }) => {
-    await blockThirdParty(page);
-  });
-
   test('is routed under its final URL', async ({ request }) => {
     const response = await request.get(`/blog/${VISIBLE.slug}/`);
     expect(response.status()).toBe(200);
@@ -182,7 +174,6 @@ test.describe('a draft with hidden: true under astro dev', () => {
   });
 
   test('is not listed in the archive', async ({ page }) => {
-    await blockThirdParty(page);
     await page.goto('/blog/');
     await expect(page.locator(`a[href="/blog/${HIDDEN.slug}/"]`)).toHaveCount(0);
   });

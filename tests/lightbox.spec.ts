@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { publicRoutes } from './routes';
-import { blockThirdParty } from './stub-third-party';
 
 /**
  * Image lightbox on every article.
@@ -19,7 +18,6 @@ test.use({ reducedMotion: 'reduce' });
 
 for (const path of articles) {
   test(`Lightbox: ${path}`, async ({ page }) => {
-    await blockThirdParty(page);
     await page.goto(path);
 
     const dialog = page.locator('[data-lightbox-dialog]');

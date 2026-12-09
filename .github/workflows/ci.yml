@@ -27,7 +27,9 @@ jobs:
 
   # The aria/content baselines are checked in their own job so a pure content
   # regression is visible without digging through the browser matrix. This job
-  # never writes baselines - use the "Update content baselines" workflow.
+  # never writes baselines - accept a change locally with test:content:update.
+  # The Playwright jobs take their browsers from the Playwright image through
+  # scripts/browser-server.ts, the same as a local run, so none are installed.
   content:
     timeout-minutes: 30
     runs-on: ubuntu-latest
@@ -42,13 +44,11 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
       - name: Build site
         run: pnpm run build:only
       - name: Run content snapshot tests
-        # Through the wrapper so a failure names the workflow that fixes it.
-        run: node scripts/test.mjs --project=content --update-snapshots=none
+        # Through the wrapper so a failure names the command that fixes it.
+        run: node scripts/browser-server.ts node scripts/test.mjs --project=content --update-snapshots=none
       - name: Upload Playwright report on failure
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
@@ -75,8 +75,6 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps
       - name: Preview your build locally, before deploying
         # build:only, not build - `build` regenerates missing aria baselines,
         # which must never happen on CI. The content job verifies them read-only.

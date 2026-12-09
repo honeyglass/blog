@@ -41,6 +41,7 @@ const COPIED = [
   'astro.config.mjs',
   'package.json',
   'playwright.config.ts',
+  'pnpm-lock.yaml',
   'tsconfig.json',
   'public',
   'scripts',
@@ -179,7 +180,7 @@ test('publishing a draft: new routes are noticed, prompted for, and baselined on
     for (const name of [`blog-${ARTICLE}`, `tags-${TAG}`]) {
       expect(existsSync(join(aria, `${name}.aria.yml`)), `${name}.aria.yml`).toBe(true);
       for (const variant of ['', '-dark']) {
-        const png = `${name}${variant}-visual-${process.platform}.png`;
+        const png = `${name}${variant}-visual-linux.png`;
         expect(existsSync(join(shots, png)), png).toBe(true);
       }
     }

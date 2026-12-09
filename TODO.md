@@ -1,7 +1,7 @@
 # TODO
 
 Open work, ideas and operational notes of honey.glass that do not belong in the README.
-<!-- last item number: 27 -->
+<!-- last item number: 28 -->
 
 Items were moved here from the README's former `### Todo` section; the status of each was
 checked against the repository on 2026-08-25.
@@ -9,6 +9,10 @@ checked against the repository on 2026-08-25.
 ## Next
 
 <!-- empty: say "do this next" and the item lands here -->
+
+## Comments
+
+- [x] #28 Remove the giscus comment section: the giscus app is uninstalled and articles showed "giscus is not installed on this repository"; comments are not needed for now (added 2026-12-09, done 2026-12-09)
 
 ## Deployment skill `/astro:deploy` (highest priority)
 
@@ -62,10 +66,9 @@ short ones. Not needed today; pick up when the CI `test` job gets slow:
 - [ ] #18 Extract the automated content/visual testing setup into a fully configurable Astro integration (plugin/add-on) so other Astro sites can use it (added 2026-08-25)
       Scope: the sitemap-driven route sweep (`tests/routes.ts`), aria
       and screenshot baselines (`tests/content.spec.ts`, `tests/visual.spec.ts`),
-      the darwin/linux parity guard, the draft-aware watcher
+      the baseline parity guard, the draft-aware watcher
       (`scripts/watch-tests.mjs`), the Playwright config, and the GitHub
-      Actions workflows (`ci.yml`, `update-content-baselines.yml`,
-      `update-visual-baselines.yml`).
+      Actions workflow (`ci.yml`).
 - [ ] #19 When the integration is done, add it as the first project under `src/content/projects/` (added 2026-08-25)
       Projects is the theme's portfolio section: one
       card per project with title, description and image, listed at
