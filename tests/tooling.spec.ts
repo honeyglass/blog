@@ -1,9 +1,12 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { lookup } from 'node:dns/promises';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { test, expect } from '@playwright/test';
 import { newRoutes, routesFromSitemap } from '../scripts/lib/routes.ts';
 
@@ -152,6 +155,30 @@ test.describe('playwright.config.ts', () => {
     expect(configWith({ DEV_PORT: '50124' }).devURL).toBe('http://localhost:50124/');
   });
 
+  /**
+   * Whether a server takes a connection on the port at any address `localhost` names. Vite
+   * listens on the first one, `::1` on a Linux runner; a plain connect to `localhost` asks
+   * only for the address families the machine has an outside address in, which leaves
+   * 127.0.0.1 there. So each address is tried.
+   */
+  async function listens(port: number): Promise<boolean> {
+    const addresses = await lookup('localhost', { all: true });
+    const answers = await Promise.all(
+      addresses.map(
+        ({ address }) =>
+          new Promise<boolean>(resolve => {
+            const socket = connect({ host: address, port });
+            socket.once('connect', () => {
+              socket.destroy();
+              resolve(true);
+            });
+            socket.once('error', () => resolve(false));
+          }),
+      ),
+    );
+    return answers.includes(true);
+  }
+
   test('the preview ends when the run that holds its stdin ends', async () => {
     const { command, wait } = configWith({});
     // In a process group of its own, so a failed test can still stop all of it.
@@ -162,18 +189,19 @@ test.describe('playwright.config.ts', () => {
     });
     const ended = new Promise(resolve => preview.on('close', resolve));
     try {
-      const url = await new Promise<string>((resolve, reject) => {
+      // Read as Playwright reads it: Astro colours the URL where FORCE_COLOR is set, as on CI.
+      const port = await new Promise<number>((resolve, reject) => {
         createInterface({ input: preview.stdout! }).on('line', line => {
-          const port = line.match(new RegExp(wait))?.groups?.preview_port;
-          if (port) resolve(`http://localhost:${port}/`);
+          const found = stripVTControlCharacters(line).match(new RegExp(wait))?.groups;
+          if (found) resolve(Number(found.preview_port));
         });
         preview.on('close', code => reject(new Error(`the preview ended with ${code}`)));
       });
-      expect((await fetch(url)).ok).toBe(true);
+      expect(await listens(port)).toBe(true);
 
       preview.stdin!.end();
       await ended;
-      await expect(fetch(url)).rejects.toThrow();
+      expect(await listens(port)).toBe(false);
     } finally {
       if (preview.exitCode === null) process.kill(-preview.pid!, 'SIGKILL');
     }
