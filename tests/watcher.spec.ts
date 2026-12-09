@@ -1,8 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
+import { projectCopy } from './project-copy.ts';
 
 /**
  * The publish flow of `pnpm run test:watch`, end to end.
@@ -47,27 +48,9 @@ const COPIED = [
   'src',
   'tests',
 ];
-/** Generated output and the real drafts - neither belongs in the copy. */
-const SKIPPED =
-  /[\\/](test-results|playwright-report|\.DS_Store)$|[\\/]src[\\/]drafts[\\/][^\\/]+$/;
-
-/**
- * The copy lives inside the repository, under the gitignored test-results/,
- * so `node_modules` is found by walking up the tree. A symlinked node_modules
- * in a temp directory does not work: Vite resolves through the link to the
- * real path while Astro's compiler keys its cache by the path under the copy,
- * and the build fails on the first virtual module.
- */
+/** A copy of the project (tests/project-copy.ts) with the fixture article as a draft. */
 function makeProjectCopy(): string {
-  mkdirSync(join(repoRoot, 'test-results'), { recursive: true });
-  const copy = mkdtempSync(join(repoRoot, 'test-results', 'watcher-copy-'));
-  for (const entry of COPIED) {
-    cpSync(join(repoRoot, entry), join(copy, entry), {
-      recursive: true,
-      filter: src => !SKIPPED.test(src),
-    });
-  }
-  mkdirSync(join(copy, 'src/drafts'), { recursive: true });
+  const copy = projectCopy('watcher', COPIED);
   // The article starts as a draft; its image is a public asset.
   cpSync(join(fixtures, `${ARTICLE}.md`), join(copy, 'src/drafts', `${ARTICLE}.md`));
   cpSync(join(fixtures, 'e2e-image.png'), join(copy, 'public/e2e-image.png'));

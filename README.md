@@ -167,6 +167,7 @@ or starts a workflow. Ctrl+C or another stop signal goes on to the step that run
 │   ├── fixtures/                      # watcher/ (article + image)
 │   ├── visual.spec.ts-snapshots/      # committed screenshots, made in the Playwright image
 │   ├── connect-options.ts             # what a browser in the Playwright image may reach
+│   ├── project-copy.ts                # a copy of the project under test-results/, for a spec
 │   ├── routes.ts                      # route discovery from dist/sitemap-*.xml
 │   └── *.spec.ts                      # content, visual, baseline-parity, drafts.build, drafts.dev, tooling, sync, watcher, honey.glass (flows)
 ├── astro.config.mjs
@@ -267,16 +268,18 @@ already there, such as one an earlier run left behind or one of another worktree
 The two `drafts-*` projects guard the [Writing](#writing) contract from both sides.
 `drafts-build` runs against the preview like everything else and checks, for every
 file currently in `src/drafts/`, that it has no route, no sitemap entry, no card, no
-RSS item and no tag page of its own; with an empty or missing folder it reports itself
-as skipped instead of passing on nothing. On CI that is always the case, since no draft
-is committed. `drafts-dev` needs a real dev server, because the build never reads the
-folder: the spec starts its own `astro dev --ignore-lock` on a port the system picks
-(`--port 0`, foreground, no lock file, so a dev server you have running is neither seen
-nor disturbed), writes two fixture articles into `src/drafts/` — one plain, one
-`hidden: true` — and removes them afterwards; it creates the folder when a fresh clone
-has none. The folder is gitignored, so an interrupted run cannot commit them.
-`drafts-dev` runs on CI too, so a dependency update that breaks the draft handling under
-`astro dev` fails the pull request.
+RSS item and no tag page of its own; with an empty or missing folder it reports those
+checks as skipped instead of passing on nothing. Since no draft is committed, it also
+builds a copy of the project under `test-results/` with a draft of its own and checks
+that nothing of that draft reaches the copy's build, so the exclusion is proven on CI
+too, where `src/drafts/` does not exist. `drafts-dev` needs a real dev server, because
+the build never reads the folder: the spec starts its own `astro dev --ignore-lock` on
+a port the system picks (`--port 0`, foreground, no lock file, so a dev server you have
+running is neither seen nor disturbed), writes two fixture articles into `src/drafts/` —
+one plain, one `hidden: true` — and removes them afterwards; it creates the folder when
+a fresh clone has none. The folder is gitignored, so an interrupted run cannot commit
+them. `drafts-dev` runs on CI too, so a dependency update that breaks the draft handling
+under `astro dev` fails the pull request.
 
 `tooling` covers the tooling itself rather than the site: the sitemap route diff in
 `scripts/lib/routes.ts` that lets `test:watch` notice a published draft, the servers a
