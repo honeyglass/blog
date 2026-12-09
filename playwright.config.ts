@@ -1,4 +1,6 @@
+import { createServer, type AddressInfo } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
+import { binOf } from './scripts/lib/bin.ts';
 
 /**
  * Read environment variables from file.
@@ -9,18 +11,67 @@ import { defineConfig, devices } from '@playwright/test';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 /*
- * Where the tests point. The default is the port both `astro dev` and
- * `astro preview` use, so nothing changes for an ordinary run or for CI.
- * scripts/watch-tests.mjs overrides it when it has to write screenshot
- * baselines: those must come from a preview of dist/, never from the dev
- * server next to it, which renders the dev toolbar and unminified markup.
- * The server has to be up already - `reuseExistingServer` then keeps
- * Playwright from starting a second one on the default port.
+ * Every server a run tests is started by that run, on a port of its own, and ends with it.
+ * So no run meets a server an earlier run left behind, and two runs side by side, such as
+ * two worktrees, never share one.
+ *
+ * The preview of dist/: `webServer` below starts it on a port the system picks and reads the
+ * port from the server's own output into PREVIEW_PORT, before the workers start. The workers
+ * load this file again and inherit the variable; the runner itself loads it before the
+ * preview is up and needs no URL.
  */
-const baseURL = process.env.BASE_URL ?? 'http://localhost:4321/';
+const previewPort = process.env.PREVIEW_PORT === undefined ? undefined : portOf('PREVIEW_PORT');
+const baseURL = previewPort && `http://localhost:${previewPort}/`;
 
-/* tests/drafts.dev.spec.ts starts its own `astro dev` here. */
-const devURL = 'http://localhost:4323/';
+/*
+ * tests/drafts.dev.spec.ts starts its own `astro dev` on DEV_PORT. The runner picks a free
+ * port when it loads this file, and its workers inherit it.
+ */
+process.env.DEV_PORT ??= String(await freePort());
+const devPort = portOf('DEV_PORT');
+const devURL = `http://localhost:${devPort}/`;
+
+/*
+ * A port from the environment, as digits from 1 to 65535, or the config refuses to load. The
+ * port names what a browser in the image may reach (connectOptions), and the URLs are built
+ * from it, so nothing else in the variable, such as `@` or `*`, reaches a host or a pattern.
+ */
+function portOf(name: 'PREVIEW_PORT' | 'DEV_PORT'): string {
+  const port = process.env[name] ?? '';
+  if (!/^[1-9][0-9]{0,4}$/.test(port) || Number(port) > 65_535) {
+    throw new Error(`${name}=${port} is not a port: digits only, 1 to 65535.`);
+  }
+  return port;
+}
+
+/*
+ * The command `webServer` runs: `astro preview` in the foreground (`--ignore-lock`: no daemon
+ * and no lock file, also where Astro detects an agent) on a port the system picks
+ * (`--port 0`). The runner holds the other end of this command's stdin; when the runner
+ * ends, however it ends, the pipe closes and the script stops the server. A job in the
+ * background reads /dev/null instead of stdin, so the pipe is handed to it as fd 3.
+ */
+const PREVIEW_SCRIPT = `
+exec 3<&0
+${shellWord(process.execPath)} ${shellWord(binOf('astro', 'astro'))} preview --ignore-lock --port 0 &
+server=$!
+(cat <&3 >/dev/null; kill $server) &
+wait $server
+`;
+
+/** A value as one word for sh: in single quotes, so the shell reads nothing in it. */
+function shellWord(value: string): string {
+  return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+/** A port no server listens on right now, as the system hands it out for `listen(0)`. */
+async function freePort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>(resolve => server.listen(0, 'localhost', resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
 
 /*
  * Playwright's own connect variables, PW_TEST_CONNECT_* (read by
@@ -43,21 +94,14 @@ if (connectVariables.length > 0) {
  * passes the server's endpoint in WS_ENDPOINT; without it they run on this
  * machine. The container has no network, so `exposeNetwork` is the one way out:
  * it decides which host:port of this machine's loopback a browser reaches
- * through the server's tunnel, the one server its project tests, named by that
- * server's URL. Any other connection fails (SECURITY.md).
+ * through the server's tunnel, the one server its project tests: `localhost`
+ * and that server's checked port (portOf). Any other connection fails
+ * (SECURITY.md).
  */
-function connectOptions(url: string) {
+function connectOptions(port: string | undefined) {
   const wsEndpoint = process.env.WS_ENDPOINT;
-  if (!wsEndpoint) return undefined;
-  const { hostname, port, protocol } = new URL(url);
-  /*
-   * exposeNetwork reads `*`, `,` and a leading dot as patterns, and a host
-   * without a port as every port: a plain host name and an exact port only.
-   */
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(hostname)) {
-    throw new Error(`${url}: the browsers in the image reach a plain host name only.`);
-  }
-  return { wsEndpoint, exposeNetwork: `${hostname}:${port || (protocol === 'https:' ? 443 : 80)}` };
+  if (!wsEndpoint || !port) return undefined;
+  return { wsEndpoint, exposeNetwork: `localhost:${port}` };
 }
 
 /**
@@ -116,7 +160,7 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL,
-    connectOptions: connectOptions(baseURL),
+    connectOptions: connectOptions(previewPort),
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -133,6 +177,7 @@ export default defineConfig({
         '**/baseline-parity.spec.ts',
         '**/drafts.*.spec.ts',
         '**/tooling.spec.ts',
+        '**/sync.spec.ts',
         '**/watcher.spec.ts',
       ],
     },
@@ -146,6 +191,7 @@ export default defineConfig({
         '**/baseline-parity.spec.ts',
         '**/drafts.*.spec.ts',
         '**/tooling.spec.ts',
+        '**/sync.spec.ts',
         '**/watcher.spec.ts',
       ],
     },
@@ -159,6 +205,7 @@ export default defineConfig({
         '**/baseline-parity.spec.ts',
         '**/drafts.*.spec.ts',
         '**/tooling.spec.ts',
+        '**/sync.spec.ts',
         '**/watcher.spec.ts',
       ],
     },
@@ -201,7 +248,7 @@ export default defineConfig({
     /*
      * The two halves of the drafts contract (src/drafts/ is dev-only, see
      * README "Writing"). The build half runs against the preview like every
-     * other suite. The dev half starts its own `astro dev` on port 4323
+     * other suite. The dev half starts its own `astro dev` on DEV_PORT
      * inside the spec, so it is not tied to `webServer` below and runs its
      * tests serially against that one server.
      */
@@ -215,7 +262,7 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         baseURL: devURL,
-        connectOptions: connectOptions(devURL),
+        connectOptions: connectOptions(devPort),
       },
       testMatch: '**/drafts.dev.spec.ts',
       fullyParallel: false,
@@ -224,19 +271,19 @@ export default defineConfig({
     },
 
     /*
-     * Our own tooling - the watcher's route diff and this config's BASE_URL
-     * override. Plain Node checks, no browser and no server involved.
+     * Our own tooling - the watcher's route diff, this config's servers and
+     * connect options, and `pnpm run sync`. Plain Node checks, no browser.
      */
     {
       name: 'tooling',
-      testMatch: '**/tooling.spec.ts',
+      testMatch: ['**/tooling.spec.ts', '**/sync.spec.ts'],
     },
 
     /*
      * The watcher's publish flow, end to end, in a throwaway copy of the
      * project (see the spec). Slow by nature - it builds and runs both
-     * suites twice - and serial, because two copies would fight over the
-     * preview port.
+     * suites twice - and serial, so two copies never build and test side by
+     * side.
      */
     {
       name: 'watcher',
@@ -265,16 +312,14 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
+  /*
+   * The preview of dist/ for this run, see PREVIEW_SCRIPT. It counts as up once its own
+   * "Local" line names its port; a run never takes a server that is already there.
+   * Playwright stops it after the run.
+   */
   webServer: {
-    /*
-     * Astro 7 daemonizes `astro preview`, so the start command exits
-     * immediately; keep a foreground process alive via `logs --follow`
-     * so Playwright does not treat the server as crashed.
-     */
-    command: 'npx astro preview && npx astro preview logs --follow',
-    url: baseURL,
+    command: PREVIEW_SCRIPT,
+    wait: { stdout: /Local\s+http:\/\/localhost:(?<preview_port>\d+)\// },
     timeout: 15 * 1000,
-    reuseExistingServer: !process.env.CI,
   },
 });

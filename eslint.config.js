@@ -15,7 +15,7 @@ export default [
   },
   { languageOptions: { globals: globals.browser } },
   {
-    files: ['.github/scripts/**/*.cjs', 'scripts/**/*.mjs'],
+    files: ['.github/scripts/**/*.cjs'],
     languageOptions: { globals: globals.node },
   },
   pluginJs.configs.recommended,

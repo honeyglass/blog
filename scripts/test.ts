@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Runs Playwright and, when snapshot-backed tests failed, offers to accept the
  * current rendering as the new baseline.
@@ -13,19 +12,25 @@
  *
  * Which suite failed is read back from the per-test folders Playwright leaves
  * in test-results/; their name ends in the project name.
+ *
+ * A stop signal this script receives (scripts/lib/signals.ts) goes on to
+ * Playwright, which then stops its run and its preview; the script ends with
+ * Playwright's code and offers nothing.
  */
 
 import { existsSync, readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
+import { binOf } from './lib/bin.ts';
+import { exitOf } from './lib/signals.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const resultsDir = `${root}test-results`;
 
-const bold = s => `\x1b[1m${s}\x1b[0m`;
-const dim = s => `\x1b[2m${s}\x1b[0m`;
-const yellow = s => `\x1b[33m${s}\x1b[0m`;
+const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
+const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
+const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
 
 /**
  * Suites whose failures can legitimately be resolved by accepting the new
@@ -45,25 +50,34 @@ const SUITES = [
   },
 ];
 
-function run(command, args) {
-  return new Promise(resolve => {
-    const child = spawn(command, args, { cwd: root, stdio: 'inherit', shell: false });
-    child.on('close', code => resolve(code ?? 1));
-    child.on('error', () => resolve(1));
-  });
+/** Runs an update; a stop signal goes on to it and ends this script with its code. */
+async function run(command: string, args: string[]): Promise<number> {
+  const child = spawn(command, args, { cwd: root, stdio: 'inherit', shell: false });
+  const { code, signal } = await exitOf(child).catch(() => ({ code: 1, signal: undefined }));
+  if (signal) process.exit(code);
+  return code;
 }
 
-function failedFolders() {
+function failedFolders(): string[] {
   if (!existsSync(resultsDir)) return [];
   return readdirSync(resultsDir, { withFileTypes: true })
     .filter(e => e.isDirectory())
     .map(e => e.name);
 }
 
-const args = process.argv.slice(2);
-const code = await run('npx', ['playwright', 'test', ...args]);
+/** Runs Playwright, passing on the stop signals this script receives. */
+function playwright(args: string[]): Promise<{ code: number; signal?: NodeJS.Signals }> {
+  const child = spawn(process.execPath, [binOf('@playwright/test', 'playwright'), ...args], {
+    cwd: root,
+    stdio: 'inherit',
+  });
+  return exitOf(child);
+}
 
-if (code === 0) process.exit(0);
+const args = process.argv.slice(2);
+const { code, signal } = await playwright(['test', ...args]);
+
+if (code === 0 || signal) process.exit(code);
 
 const folders = failedFolders();
 const affected = SUITES.map(suite => ({

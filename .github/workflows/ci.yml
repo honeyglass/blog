@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 jobs:
-  # Every file Prettier can format, so a commit made past lean-code's commit tool, such as one
-  # from a pull request, cannot bring in a file without the format of .prettierrc.
+  # Every file Prettier can format, so no commit, whether made by hand or by any tool, or one
+  # from a pull request, can bring in a file without the format of .prettierrc.
   format:
     timeout-minutes: 10
     runs-on: ubuntu-latest
@@ -54,6 +54,46 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: pnpm run format:check
+
+  # The same scripts a person runs: ESLint over the tree, and the TypeScript compiler over every
+  # file tsconfig.json includes, the scripts in scripts/ among them. Node runs those scripts
+  # with their types stripped and checks none, so this is where a type error shows. Each in a
+  # job of its own, which the deploy needs, so a red job names what failed.
+  lint:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm run lint
+
+  typecheck:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: pnpm run typecheck
 
   # The site is built once, here. Every Playwright job tests this dist/, and the deploy
   # pushes the same one. build:only, not build: `build` writes missing aria baselines,
@@ -128,10 +168,10 @@ jobs:
           path: dist
       - name: Run Playwright
         id: playwright
-        # Through the wrapper so a failure names the command that fixes it.
+        # The script a person runs, so a failure names the command that fixes it.
         env:
           PROJECT: ${{ matrix.project }}
-        run: node scripts/browser-server.ts node scripts/test.mjs --project="$PROJECT" --update-snapshots=none
+        run: pnpm run test --project="$PROJECT" --update-snapshots=none
       - name: Upload Playwright report on failure
         id: report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -156,7 +196,8 @@ jobs:
           retention-days: 1
 
   # The projects `tooling` and `watcher`, which guard this repository's local tooling, not
-  # the site: the watcher's route diff, the BASE_URL override and the watcher's publish flow.
+  # the site: the watcher's route diff, the servers of a test run, `pnpm run sync` and the
+  # watcher's publish flow.
   # The deploy does not wait for them; a pull request does. Its artifacts are named after the
   # job, as those of `test` are named after theirs.
   local-tooling:
@@ -183,7 +224,7 @@ jobs:
           path: dist
       - name: Run Playwright
         id: playwright
-        run: node scripts/browser-server.ts node scripts/test.mjs --project=tooling --project=watcher --update-snapshots=none
+        run: pnpm run test --project=tooling --project=watcher --update-snapshots=none
       - name: Upload Playwright report on failure
         id: report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -268,7 +309,7 @@ jobs:
   # the token reaches only the step that deploys.
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [format, build, test]
+    needs: [format, lint, typecheck, build, test]
     # One deploy at a time. A running deploy is never cancelled; a waiting one gives way to a
     # newer one, and the head check below skips any that is no longer main's head.
     concurrency:

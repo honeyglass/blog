@@ -6,11 +6,13 @@
   that.
 - "commit" / "commit messages" / "committe das" → commit through lean-code's
   `commit_auto` tool.
-- "deploy" / "release" / "veröffentlichen" / "live stellen" → run
-  `/astro:deploy`. It runs the whole cycle itself (tests, baselines, commits
-  via `/git:commit`, push, CI, linux baselines, pull) — do not run those steps
+- "deploy" / "release" / "sync" / "veröffentlichen" / "live stellen" → run
+  `/astro:sync`. It commits local changes through `commit_auto`, runs
+  `pnpm run sync` (fetch, CI of `main`, rebase, install, the content and visual
+  tests of your own commits) and pushes with `git push origin main`. CI then
+  runs every test and deploys a green `main` — do not run those steps
   individually.
-- After a commit run that left commits unpushed, offer `/astro:deploy`
+- After a commit run that left commits unpushed, offer `/astro:sync`
   in one sentence; never start it unasked.
 
 ## Diagrams

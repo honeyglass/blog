@@ -4,8 +4,8 @@ Six documented supply chain attacks on GitHub Actions between 2024 and 2026 foll
 pattern. Something the workflow depends on is replaced, and the workflow hands it a
 token. These are the rules this repository follows, and each one also stands as a
 comment at the line where it acts: in a workflow, in `pnpm-workspace.yaml`, in
-`.github/dependabot.yml`, in `scripts/browser-server.ts`, in `playwright.config.ts` or in
-`tests/visual.spec.ts`.
+`.github/dependabot.yml`, in `scripts/browser-server.ts`, in `scripts/sync.ts`, in
+`playwright.config.ts` or in `tests/visual.spec.ts`.
 The settings of the organization honeyglass act on GitHub, not in a file of this repository:
 the two rulesets, the workflow token's default, the pinning by commit id and pull requests by
 GitHub Actions. The program `organization` of
@@ -97,10 +97,10 @@ check below from them.
 
 ## Tests and deploy
 
-- **The jobs that run the pull request's npm code can only read.** `format`, `build`,
-  `test`, `local-tooling` and `deploy-dry-run` hold `contents: read` and nothing else. A
-  failed Playwright job lists its failed tests and uploads them as an artifact; the job
-  `comment` posts them with `pull-requests: write`. That job runs no npm code: it executes
+- **The jobs that run the pull request's npm code can only read.** `format`, `lint`,
+  `typecheck`, `build`, `test`, `local-tooling` and `deploy-dry-run` hold `contents: read`
+  and nothing else. A failed Playwright job lists its failed tests and uploads them as an
+  artifact; the job `comment` posts them with `pull-requests: write`. That job runs no npm code: it executes
   `.github/scripts/comment-failed-tests.cjs` from the pull request's base commit, never from
   the pull request. The artifact is text from the npm jobs, so the script checks its shape
   before a value reaches the comment: an allow list of the fields with the type and the form
@@ -118,9 +118,9 @@ check below from them.
 - **Only a push to `main` deploys, after every check of the site.** The job `deploy` runs
   when `github.event_name == 'push' && github.ref == 'refs/heads/main'`, an allow list of
   one event and one branch; a pull request, Dependabot's included, never deploys. It needs
-  `format`, `build` and every `test` job, so a red check of the site stops it. The
-  `local-tooling` job guards this repository's local tooling, not the site, and the deploy
-  does not wait for it.
+  `format`, `lint`, `typecheck`, `build` and every `test` job, so a red check of the site
+  stops it. The `local-tooling` job guards this repository's local tooling, not the site,
+  and the deploy does not wait for it.
 - **Only `main`'s head deploys, one deploy at a time.** Before the step that deploys, a step
   without the Cloudflare secrets reads `main`'s head through GitHub's API with the job's
   read token, and the deploy runs only when it is the commit of this run. An older run that
@@ -128,6 +128,23 @@ check below from them.
   never goes back to an older commit. `concurrency: deploy` without `cancel-in-progress`
   lets one deploy run at a time and never cancels a running one; a waiting one gives way to
   a newer one.
+- **`pnpm run sync` takes CI's word from GitHub Actions alone, in the repository it
+  fetched.** Before it touches the checkout, `scripts/sync.ts` reads the jobs of the
+  `ci.yml` run for the push of `main`'s head to `main` through GitHub's Actions API: the
+  check runs of that run's check suite, which belongs to GitHub Actions only, so a check run
+  another app writes under the same name does not count. It asks github.com for the owner
+  and name `origin`'s URL holds, both named in the request, so neither `GH_REPO`, `GH_HOST`,
+  gh's default repository nor another remote, such as a fork, decides where it reads; an
+  `origin` that names no `owner/name` stops it. It goes on only when every job the deploy
+  needs has check runs that all completed with `success`, the one conclusion that passes,
+  or while some are still running; a commit without such a run stops it.
+  It runs only on the branch `main`, the branch that is pushed. It rebases onto exactly the
+  commit it checked, replays only commits that are not on `main` (as `git pull --rebase`
+  finds them), and never pushes. What it tests is what is pushed, by construction: it
+  builds and tests HEAD in a temporary worktree, a fresh checkout of that commit with its
+  own install from the lockfile, which it removes afterwards. No untracked file, no file a
+  local exclude hides, no change an index flag hides and no `.env` of the checkout reaches
+  that tree, and no list of names decides it.
 - **The site is built once, and the deploy pushes what the tests checked.** The job `build`
   uploads `dist/` and hands on the artifact's id; every Playwright job and the deploy
   download it by that id, not by its name. Code in a later job that replaced the artifact
@@ -208,8 +225,10 @@ check below from them.
 - **A browser in the container reaches one port of this machine's loopback.**
   `exposeNetwork` in `playwright.config.ts` is an allow-list: through the server's tunnel, a
   browser reaches on this machine's loopback only the host:port of the server its project
-  tests, the preview (`BASE_URL`) or the drafts dev server. The host name must be a plain
-  name, since `exposeNetwork` reads `*`, `,` and a leading dot as patterns.
+  tests, the preview or the drafts dev server the run started: `localhost:<port>`, the host
+  a constant. The port comes from `PREVIEW_PORT` or `DEV_PORT` and passes only as digits
+  from 1 to 65535; any other value makes the config refuse to load, so no host and no
+  pattern reaches `exposeNetwork`.
   `playwright.config.ts` refuses to load when a `PW_TEST_CONNECT_*` variable is set, and the
   script removes them from the command's environment, because Playwright would take them
   over the config and its allow-list.
