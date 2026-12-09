@@ -1,6 +1,11 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
+import { binOf } from '../scripts/lib/bin.ts';
+import { routesFromSitemap } from '../scripts/lib/routes.ts';
+import { projectCopy } from './project-copy.ts';
 import { publicRoutes } from './routes';
 import { slugify } from '../src/utils/common-utils';
 
@@ -15,8 +20,10 @@ import { slugify } from '../src/utils/common-utils';
  * only a draft would justify.
  *
  * The files are read at test time, so the suite covers whatever is in the
- * folder right now and needs no fixtures. With an empty folder it has nothing
- * to prove and says so instead of passing silently.
+ * folder right now. With an empty folder those checks have nothing to prove and
+ * say so instead of passing silently. Drafts are never committed, so on CI the
+ * folder is always empty; the last test builds a copy of the project with a
+ * draft of its own, so the exclusion is proven there too.
  *
  * The dev half of the contract - drafts *are* listed under `astro dev` - is
  * drafts.dev.spec.ts.
@@ -118,5 +125,50 @@ test('dist/ contains no draft directory', () => {
   const built = existsSync(`${repoRoot}dist/blog`) ? readdirSync(`${repoRoot}dist/blog`) : [];
   for (const draft of drafts) {
     expect(built, `dist/blog/${draft.slug}`).not.toContain(draft.slug);
+  }
+});
+
+/**
+ * A draft present at build time, on CI too: a copy of the project under test-results/
+ * (tests/project-copy.ts) gets a draft of its own and builds itself, and nothing of the
+ * draft may reach that build. The site's dist/ and src/drafts/ are not touched, and Vite's
+ * watcher ignores test-results/, so a dev server of drafts-dev running meanwhile sees
+ * nothing of it.
+ */
+test('a draft present at build time reaches nothing of the build', () => {
+  test.setTimeout(120_000);
+  const slug = 'e2e-build-draft';
+  const tag = 'e2e-build-tag';
+  const route = `/blog/${slug}/`;
+  const copy = projectCopy('drafts-build', [
+    'astro.config.mjs',
+    'package.json',
+    'tsconfig.json',
+    'public',
+    'src',
+  ]);
+  try {
+    writeFileSync(
+      join(copy, 'src/drafts', `${slug}.md`),
+      `---\ntitle: 'E2E build draft'\npublishDate: 'January 01 2000'\ntags: [${tag}]\n---\n\nFixture body.\n`,
+    );
+    const build = spawnSync(process.execPath, [binOf('astro', 'astro'), 'build', '--silent'], {
+      cwd: copy,
+      encoding: 'utf8',
+    });
+    expect(build.status, `${build.stdout}${build.stderr}`).toBe(0);
+
+    const dist = join(copy, 'dist');
+    const routes = routesFromSitemap(dist);
+    expect(routes.size, 'the copy built the published pages').toBeGreaterThan(0);
+    expect(routes.has(route), 'sitemap').toBe(false);
+    expect(existsSync(join(dist, 'blog', slug)), `dist/blog/${slug}`).toBe(false);
+    expect(readFileSync(join(dist, 'blog/index.html'), 'utf8'), 'archive').not.toContain(
+      `href="${route}"`,
+    );
+    expect(readFileSync(join(dist, 'rss.xml'), 'utf8'), 'RSS').not.toContain(route);
+    expect(existsSync(join(dist, 'tags', tag)), `dist/tags/${tag}`).toBe(false);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
   }
 });
