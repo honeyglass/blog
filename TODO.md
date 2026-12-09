@@ -86,7 +86,7 @@ short ones. Not needed today; pick up when the CI `test` job gets slow:
 ## Term explanations in articles
 
 Articles use terms that not every reader knows (for example "State-Machines"
-in `src/drafts/code-is-cheap-engineering-is-not.mdx`). Two steps:
+in `src/content/blog/code-is-cheap-engineering-is-not.mdx`). Two steps:
 
 - [ ] #21 Short term: link such terms to Wikipedia inline (added 2026-08-25)
       (e.g. `[state machines](https://en.wikipedia.org/wiki/Finite-state_machine)`).
