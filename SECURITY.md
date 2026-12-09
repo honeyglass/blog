@@ -5,7 +5,7 @@ pattern. Something the workflow depends on is replaced, and the workflow hands i
 token. These are the rules this repository follows, and each one also stands as a
 comment at the line where it acts: in a workflow, in `pnpm-workspace.yaml`, in
 `.github/dependabot.yml`, in `scripts/browser-server.ts`, in `scripts/sync.ts`, in
-`playwright.config.ts` or in `tests/visual.spec.ts`.
+`playwright.config.ts`, in `tests/connect-options.ts` or in `tests/visual.spec.ts`.
 The settings of the organization honeyglass act on GitHub, not in a file of this repository:
 the two rulesets, the workflow token's default, the pinning by commit id and pull requests by
 GitHub Actions. The program `organization` of
@@ -223,12 +223,12 @@ check below from them.
   preview: with no network, no third-party script loads (Google Tag Manager, the cookie
   banner from cdn.jsdelivr.net), also in the projects without a request filter.
 - **A browser in the container reaches one port of this machine's loopback.**
-  `exposeNetwork` in `playwright.config.ts` is an allow-list: through the server's tunnel, a
-  browser reaches on this machine's loopback only the host:port of the server its project
-  tests, the preview or the drafts dev server the run started: `localhost:<port>`, the host
-  a constant. The port comes from `PREVIEW_PORT` or `DEV_PORT` and passes only as digits
-  from 1 to 65535; any other value makes the config refuse to load, so no host and no
-  pattern reaches `exposeNetwork`.
+  `exposeNetwork` is an allow-list, built by one function in `tests/connect-options.ts` for
+  every project: through the server's tunnel, a browser reaches on this machine's loopback
+  only the host:port of the server its project tests, the preview or the drafts dev server
+  the run started: `localhost:<port>`, the host a constant. The port is the one the server
+  itself printed (`PREVIEW_PORT` for the preview) and passes only as digits from 1 to
+  65535; any other value is refused, so no host and no pattern reaches `exposeNetwork`.
   `playwright.config.ts` refuses to load when a `PW_TEST_CONNECT_*` variable is set, and the
   script removes them from the command's environment, because Playwright would take them
   over the config and its allow-list.

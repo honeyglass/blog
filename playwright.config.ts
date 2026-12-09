@@ -1,6 +1,6 @@
-import { createServer, type AddressInfo } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
 import { binOf } from './scripts/lib/bin.ts';
+import { connectOptions, portOf } from './tests/connect-options.ts';
 
 /**
  * Read environment variables from file.
@@ -11,38 +11,21 @@ import { binOf } from './scripts/lib/bin.ts';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 /*
- * Every server a run tests is started by that run, on a port of its own, and ends with it.
- * So no run meets a server an earlier run left behind, and two runs side by side, such as
- * two worktrees, never share one.
+ * Every server a run tests is started by that run, on a port the system picks, and ends
+ * with it. So no run meets a server an earlier run left behind, and two runs side by side,
+ * such as two worktrees, never share one. tests/drafts.dev.spec.ts starts its own
+ * `astro dev` the same way.
  *
- * The preview of dist/: `webServer` below starts it on a port the system picks and reads the
- * port from the server's own output into PREVIEW_PORT, before the workers start. The workers
- * load this file again and inherit the variable; the runner itself loads it before the
- * preview is up and needs no URL.
+ * The preview of dist/: `webServer` below starts it and reads the port from the server's
+ * own output into PREVIEW_PORT, before the workers start. The workers load this file again
+ * and inherit the variable; the runner itself loads it before the preview is up and needs
+ * no URL. The port is checked (portOf) before it reaches a URL or exposeNetwork.
  */
-const previewPort = process.env.PREVIEW_PORT === undefined ? undefined : portOf('PREVIEW_PORT');
+const previewPort =
+  process.env.PREVIEW_PORT === undefined
+    ? undefined
+    : portOf('PREVIEW_PORT', process.env.PREVIEW_PORT);
 const baseURL = previewPort && `http://localhost:${previewPort}/`;
-
-/*
- * tests/drafts.dev.spec.ts starts its own `astro dev` on DEV_PORT. The runner picks a free
- * port when it loads this file, and its workers inherit it.
- */
-process.env.DEV_PORT ??= String(await freePort());
-const devPort = portOf('DEV_PORT');
-const devURL = `http://localhost:${devPort}/`;
-
-/*
- * A port from the environment, as digits from 1 to 65535, or the config refuses to load. The
- * port names what a browser in the image may reach (connectOptions), and the URLs are built
- * from it, so nothing else in the variable, such as `@` or `*`, reaches a host or a pattern.
- */
-function portOf(name: 'PREVIEW_PORT' | 'DEV_PORT'): string {
-  const port = process.env[name] ?? '';
-  if (!/^[1-9][0-9]{0,4}$/.test(port) || Number(port) > 65_535) {
-    throw new Error(`${name}=${port} is not a port: digits only, 1 to 65535.`);
-  }
-  return port;
-}
 
 /*
  * The command `webServer` runs: `astro preview` in the foreground (`--ignore-lock`: no daemon
@@ -64,15 +47,6 @@ function shellWord(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-/** A port no server listens on right now, as the system hands it out for `listen(0)`. */
-async function freePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>(resolve => server.listen(0, 'localhost', resolve));
-  const { port } = server.address() as AddressInfo;
-  await new Promise(resolve => server.close(resolve));
-  return port;
-}
-
 /*
  * Playwright's own connect variables, PW_TEST_CONNECT_* (read by
  * connectOptionsFromEnv in playwright/lib/index.js), take precedence over the
@@ -87,21 +61,6 @@ if (connectVariables.length > 0) {
   throw new Error(
     `${connectVariables.join(', ')} would replace the connect options of playwright.config.ts. Unset it, or run through scripts/browser-server.ts.`,
   );
-}
-
-/*
- * scripts/browser-server.ts runs the browsers in the Playwright image and
- * passes the server's endpoint in WS_ENDPOINT; without it they run on this
- * machine. The container has no network, so `exposeNetwork` is the one way out:
- * it decides which host:port of this machine's loopback a browser reaches
- * through the server's tunnel, the one server its project tests: `localhost`
- * and that server's checked port (portOf). Any other connection fails
- * (SECURITY.md).
- */
-function connectOptions(port: string | undefined) {
-  const wsEndpoint = process.env.WS_ENDPOINT;
-  if (!wsEndpoint || !port) return undefined;
-  return { wsEndpoint, exposeNetwork: `localhost:${port}` };
 }
 
 /**
@@ -160,7 +119,8 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL,
-    connectOptions: connectOptions(previewPort),
+    /* What a browser in the Playwright image may reach: tests/connect-options.ts. */
+    connectOptions: previewPort ? connectOptions(previewPort) : undefined,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -248,8 +208,9 @@ export default defineConfig({
     /*
      * The two halves of the drafts contract (src/drafts/ is dev-only, see
      * README "Writing"). The build half runs against the preview like every
-     * other suite. The dev half starts its own `astro dev` on DEV_PORT
-     * inside the spec, so it is not tied to `webServer` below and runs its
+     * other suite. The dev half starts its own `astro dev` inside the spec,
+     * on a port the system picks, and sets the project's baseURL and connect
+     * options to that server; it is not tied to `webServer` below and runs its
      * tests serially against that one server.
      */
     {
@@ -259,11 +220,7 @@ export default defineConfig({
     },
     {
       name: 'drafts-dev',
-      use: {
-        ...devices['Desktop Chrome'],
-        baseURL: devURL,
-        connectOptions: connectOptions(devPort),
-      },
+      use: { ...devices['Desktop Chrome'] },
       testMatch: '**/drafts.dev.spec.ts',
       fullyParallel: false,
       /* First request against a cold dev server compiles the page. */

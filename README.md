@@ -166,6 +166,7 @@ or starts a workflow. Ctrl+C or another stop signal goes on to the step that run
 │   ├── expect-contents/               # committed aria baselines, <route>.aria.yml
 │   ├── fixtures/                      # watcher/ (article + image)
 │   ├── visual.spec.ts-snapshots/      # committed screenshots, made in the Playwright image
+│   ├── connect-options.ts             # what a browser in the Playwright image may reach
 │   ├── routes.ts                      # route discovery from dist/sitemap-*.xml
 │   └── *.spec.ts                      # content, visual, baseline-parity, drafts.build, drafts.dev, tooling, sync, watcher, honey.glass (flows)
 ├── astro.config.mjs
@@ -268,8 +269,8 @@ file currently in `src/drafts/`, that it has no route, no sitemap entry, no card
 RSS item and no tag page of its own; with an empty folder it reports itself as
 skipped instead of passing on nothing. `drafts-dev` needs a real dev server, because
 the build never reads the folder: the spec starts its own `astro dev --ignore-lock`
-on a free port the config picks for the run (foreground, no lock file, so a dev server
-you have running is neither seen nor disturbed), writes two fixture articles into
+on a port the system picks (`--port 0`, foreground, no lock file, so a dev server you
+have running is neither seen nor disturbed), writes two fixture articles into
 `src/drafts/` — one plain, one `hidden: true` — and removes them afterwards. The fixture
 names are gitignored (`src/drafts/e2e-*`), so an interrupted run cannot commit them. Both
 projects run locally in `pnpm run test` and on CI in a `test` job each, so a dependency
@@ -330,7 +331,7 @@ locally in `pnpm run test`, on CI in the `test` and `local-tooling` jobs of ever
 | `test:watch` notices new routes after a build (a published draft)                | `tooling.spec.ts` → `scripts/lib/routes.ts`         |
 | A run starts its servers on ports of its own; the preview ends with the run      | `tooling.spec.ts` → `playwright.config.ts`          |
 | `pnpm run sync` stops off `main`, on red CI or a conflict; tests HEAD; no push   | `sync.spec.ts` → `scripts/sync.ts`                  |
-| The browsers in the image reach this machine's loopback on the tested port only  | `tooling.spec.ts` → `playwright.config.ts`          |
+| The browsers in the image reach this machine's loopback on the tested port only  | `tooling.spec.ts` → `tests/connect-options.ts`      |
 | `test:watch` asks on publish and writes both baselines on `y`                    | `watcher.spec.ts`                                   |
 | `test:watch` prints the commands instead when there is no terminal               | `watcher.spec.ts`                                   |
 | A screenshot page's HTTP(S) requests to other origins are aborted                | `visual.spec.ts`                                    |
@@ -450,10 +451,10 @@ listens on the container's loopback; the script listens on a free port of this
 machine's loopback and carries each connection in through `docker exec`. The container
 lives as long as the script: it ends, and is removed, when the script ends, also when
 the script is killed. The tests, the build and the preview stay on this machine.
-`playwright.config.ts` connects the browsers to the server; `exposeNetwork` decides which
-host:port of this machine's loopback they reach through the server's tunnel, the server
-a project tests, and it is the browsers' only way out. When no Docker daemon answers,
-the script runs `colima start` first.
+`playwright.config.ts` connects the browsers to the server; `exposeNetwork`, built in
+`tests/connect-options.ts`, decides which host:port of this machine's loopback they reach
+through the server's tunnel, the server a project tests, and it is the browsers' only way
+out. When no Docker daemon answers, the script runs `colima start` first.
 
 #### Updating the baselines
 
