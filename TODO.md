@@ -1,7 +1,7 @@
 # TODO
 
 Open work, ideas and operational notes of honey.glass that do not belong in the README.
-<!-- last item number: 28 -->
+<!-- last item number: 29 -->
 
 Items were moved here from the README's former `### Todo` section; the status of each was
 checked against the repository on 2026-08-25.
@@ -112,6 +112,9 @@ in `src/drafts/code-is-cheap-engineering-is-not.mdx`). Two steps:
 
 Agent Factory, concept, technical paper and interactive slides:
 [/Users/ssipahi/docs/agent-factory/README.md](/Users/ssipahi/docs/agent-factory/README.md)
+
+- [ ] #29 Update and shorten the README to the current state: deployment runs through `/astro:sync` and CI, Dependabot minor and patch updates merge on their own, and many other parts changed; this replaces #6 (added 2026-12-09)
+      `README.md`
 
 ## Notes: Cloudflare Pages deployment via GitHub Actions
 
