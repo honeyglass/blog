@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { test, expect } from '@playwright/test';
 import { newRoutes, routesFromSitemap } from '../scripts/lib/routes.ts';
+import { connectOptions } from './connect-options.ts';
 
 /**
  * Guards our own test tooling, not the site. No browser.
@@ -18,10 +19,10 @@ import { newRoutes, routesFromSitemap } from '../scripts/lib/routes.ts';
  *    write the missing baselines. If the diff went blind, publishing would
  *    silently leave both suites without a baseline for the new pages.
  *
- * 2. playwright.config.ts - the servers a run tests: each run starts its own
- *    preview and its own dev server on ports nobody else holds, and the
- *    preview ends with the run. And what the browsers in the Playwright image
- *    may reach on this machine (`exposeNetwork`): those servers, nothing else.
+ * 2. playwright.config.ts and tests/connect-options.ts - the preview each run
+ *    starts on a port of its own, which ends with the run, and what the
+ *    browsers in the Playwright image may reach on this machine
+ *    (`exposeNetwork`): the tested server's port, nothing else.
  */
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -91,28 +92,38 @@ test.describe('playwright.config.ts', () => {
    * TypeScript types itself.
    */
   type Connect = { wsEndpoint: string; exposeNetwork: string };
+
+  /** Runs `read` with WS_ENDPOINT set to `endpoint` (or unset), as the browser server sets it. */
+  function withEndpoint<T>(endpoint: string | undefined, read: () => T): T {
+    const before = process.env.WS_ENDPOINT;
+    if (endpoint === undefined) delete process.env.WS_ENDPOINT;
+    else process.env.WS_ENDPOINT = endpoint;
+    try {
+      return read();
+    } finally {
+      if (before === undefined) delete process.env.WS_ENDPOINT;
+      else process.env.WS_ENDPOINT = before;
+    }
+  }
   type Config = {
     baseURL?: string;
-    devURL: string;
     command: string;
     wait: string;
     connect?: Connect;
-    devConnect?: Connect;
+    devUse: Record<string, unknown>;
   };
   function configWith(env: NodeJS.ProcessEnv): Config {
     const script =
       "import config from './playwright.config.ts';" +
       "const dev = config.projects?.find(p => p.name === 'drafts-dev');" +
       'const { command, wait, ...rest } = config.webServer;' +
-      'console.log(JSON.stringify({ baseURL: config.use?.baseURL, devURL: dev?.use?.baseURL,' +
-      ' command, wait: wait.stdout.source, rest, connect: config.use?.connectOptions,' +
-      ' devConnect: dev?.use?.connectOptions }));';
+      'console.log(JSON.stringify({ baseURL: config.use?.baseURL, command,' +
+      ' wait: wait.stdout.source, rest, connect: config.use?.connectOptions, devUse: dev?.use }));';
     const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
       cwd: repoRoot,
       env: {
         ...process.env,
         PREVIEW_PORT: undefined,
-        DEV_PORT: undefined,
         WS_ENDPOINT: undefined,
         ...env,
       },
@@ -148,11 +159,11 @@ test.describe('playwright.config.ts', () => {
     ).toBeUndefined();
   });
 
-  test('the dev server of drafts-dev gets a free port, which the workers inherit', () => {
-    const { devURL } = configWith({});
-    expect(devURL).toMatch(/^http:\/\/localhost:\d+\/$/);
-    expect(devURL).not.toBe('http://localhost:4323/');
-    expect(configWith({ DEV_PORT: '50124' }).devURL).toBe('http://localhost:50124/');
+  // tests/drafts.dev.spec.ts sets both from the dev server it starts on a port of its own.
+  test('drafts-dev takes no URL and no connect options from the config', () => {
+    const { devUse } = configWith({ WS_ENDPOINT: 'ws://127.0.0.1:32768/', PREVIEW_PORT: '50123' });
+    expect(devUse).not.toHaveProperty('baseURL');
+    expect(devUse).not.toHaveProperty('connectOptions');
   });
 
   /**
@@ -209,34 +220,36 @@ test.describe('playwright.config.ts', () => {
 
   test('the browsers in the image reach the tested servers by their exact port', () => {
     const wsEndpoint = 'ws://127.0.0.1:32768/';
-    const { connect, devConnect } = configWith({
-      WS_ENDPOINT: wsEndpoint,
-      PREVIEW_PORT: '50123',
-      DEV_PORT: '50124',
-    });
+    const { connect } = configWith({ WS_ENDPOINT: wsEndpoint, PREVIEW_PORT: '50123' });
     expect(connect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:50123' });
-    expect(devConnect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:50124' });
     // In the runner, before the preview is up, there is nothing to reach.
     expect(configWith({ WS_ENDPOINT: wsEndpoint }).connect).toBeUndefined();
+    // The dev server's port, as tests/drafts.dev.spec.ts passes it.
+    expect(withEndpoint(wsEndpoint, () => connectOptions('50124'))).toEqual({
+      wsEndpoint,
+      exposeNetwork: 'localhost:50124',
+    });
+    // Without WS_ENDPOINT the browsers run on this machine: no connect options.
+    expect(withEndpoint(undefined, () => connectOptions('50124'))).toBeUndefined();
   });
 
   // `@` makes the rest the host of a URL, `*` and `,` are patterns to exposeNetwork.
-  test('refuses a port variable that is anything but a port', () => {
-    for (const name of ['PREVIEW_PORT', 'DEV_PORT']) {
-      for (const value of ['@*:1', '4321@evil.example', '1,*', '0', '65536']) {
-        expect(
-          () => configWith({ WS_ENDPOINT: 'ws://127.0.0.1:32768/', [name]: value }),
-          `${name}=${value}`,
-        ).toThrow(/is not a port/);
-      }
+  test('refuses a port that is anything but a port', () => {
+    const wsEndpoint = 'ws://127.0.0.1:32768/';
+    for (const value of ['@*:1', '4321@evil.example', '1,*', '0', '65536']) {
+      expect(
+        () => configWith({ WS_ENDPOINT: wsEndpoint, PREVIEW_PORT: value }),
+        `PREVIEW_PORT=${value}`,
+      ).toThrow(/is not a port/);
+      expect(() => withEndpoint(wsEndpoint, () => connectOptions(value)), value).toThrow(
+        /is not a port/,
+      );
     }
-    const highest = configWith({
-      WS_ENDPOINT: 'ws://127.0.0.1:32768/',
-      PREVIEW_PORT: '65535',
-      DEV_PORT: '65535',
-    });
+    const highest = configWith({ WS_ENDPOINT: wsEndpoint, PREVIEW_PORT: '65535' });
     expect(highest.connect?.exposeNetwork).toBe('localhost:65535');
-    expect(highest.devConnect?.exposeNetwork).toBe('localhost:65535');
+    expect(withEndpoint(wsEndpoint, () => connectOptions('65535'))?.exposeNetwork).toBe(
+      'localhost:65535',
+    );
   });
 
   // Playwright takes these over the config, and with them its exposeNetwork allow-list.

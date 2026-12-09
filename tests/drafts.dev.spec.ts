@@ -1,9 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { test as base, expect } from '@playwright/test';
 import { binOf } from '../scripts/lib/bin.ts';
+import { connectOptions } from './connect-options.ts';
 
 /**
  * Drafts are visible under `astro dev` - and only there.
@@ -11,8 +12,8 @@ import { binOf } from '../scripts/lib/bin.ts';
  * The build half of the contract lives in drafts.build.spec.ts. This half needs
  * a real dev server, because `astro build` never reads `src/drafts/` and the
  * preview of dist/ therefore cannot show what the folder does. The suite starts
- * its own `astro dev` on the project's baseURL (playwright.config.ts, which
- * picks a free port for each run and lets the browser reach it) with
+ * its own `astro dev` on a port the system picks, and points the project's
+ * baseURL and connect options at it (tests/connect-options.ts), with
  * `--ignore-lock`: that runs in the foreground, writes no lock file and neither
  * sees nor disturbs a dev server you have running yourself. It is stopped when
  * the worker ends.
@@ -31,6 +32,16 @@ import { binOf } from '../scripts/lib/bin.ts';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const draftsDir = `${repoRoot}src/drafts`;
+/*
+ * Astro's dev content store: getDataStoreFile() in astro/dist/content/paths.js:7-8 puts
+ * it at `.astro/data-store.json` under `astro dev`. Each write of it sends every browser
+ * connected to the dev server a full-reload (attachDataStoreInvalidation and
+ * invalidateDataStore, astro/dist/content/vite-plugin-content-virtual-mod.js:101-107 and
+ * 66-70); a store that matches the content is not written again. Without the file, as in
+ * a fresh clone and on CI, the first start writes it right after start, and the reload
+ * hits a page a test has open. See warmUp().
+ */
+const devStore = `${repoRoot}.astro/data-store.json`;
 
 const VISIBLE = { slug: 'e2e-visible-draft', tag: 'e2e-visible-tag' };
 const HIDDEN = { slug: 'e2e-hidden-draft', tag: 'e2e-hidden-tag' };
@@ -67,11 +78,21 @@ function removeFixtures() {
   rmSync(`${draftsDir}/${HIDDEN.slug}.md`, { force: true });
 }
 
-async function startDevServer(url: string): Promise<ChildProcess> {
-  const port = new URL(url).port;
+/** The dev server of this worker: its process, and the port the system gave it. */
+type DevServer = { child: ChildProcess; port: string };
+
+/**
+ * Starts `astro dev` on a port the system picks (`--port 0`) and returns once the page the
+ * tests start from answers. The port comes from the server's own "Local" line; Astro also
+ * echoes the URL of another dev server it finds running, but never on a "Local" line.
+ * With port 0 the Astro config is the same on every run, so the content store Astro keeps
+ * in .astro/ is not cleared at start; a cleared store is written again after start and
+ * reloads every open page.
+ */
+async function startDevServer(): Promise<DevServer> {
   const child = spawn(
     process.execPath,
-    [binOf('astro', 'astro'), 'dev', '--ignore-lock', '--port', port],
+    [binOf('astro', 'astro'), 'dev', '--ignore-lock', '--port', '0'],
     {
       cwd: repoRoot,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -91,20 +112,12 @@ async function startDevServer(url: string): Promise<ChildProcess> {
     if (child.exitCode !== null) {
       throw new Error(`astro dev exited with ${child.exitCode}:\n${output}`);
     }
-    // The server counts only once its own "Local" line names the port:
-    // Vite moves to the next free port when the port is taken, and the tests
-    // would then hit whatever answers on the port instead. Fail loudly. Astro
-    // also echoes the URL of any other dev server it finds running, but never
-    // on a "Local" line. Astro colours the URL, so the colours go first.
-    const local = stripVTControlCharacters(output).match(/Local\s+https?:\/\/localhost:(\d+)/);
-    if (local && local[1] !== port) {
-      child.kill();
-      throw new Error(`Port ${port} is taken; astro dev moved to ${local[1]}.`);
-    }
-    if (local) {
+    // Astro colours the URL, so the colours go first.
+    const port = stripVTControlCharacters(output).match(/Local\s+https?:\/\/localhost:(\d+)/)?.[1];
+    if (port) {
       try {
-        const response = await fetch(new URL('blog/', url));
-        if (response.ok) return child;
+        const response = await fetch(`http://localhost:${port}/blog/`);
+        if (response.ok) return { child, port };
       } catch {
         /* not up yet */
       }
@@ -112,20 +125,39 @@ async function startDevServer(url: string): Promise<ChildProcess> {
     await new Promise(r => setTimeout(r, 250));
   }
   child.kill();
-  throw new Error(`astro dev did not answer on ${url} within 60s:\n${output}`);
+  throw new Error(`astro dev did not answer within 60s:\n${output}`);
 }
 
-const test = base.extend<object, { devServer: ChildProcess }>({
+/**
+ * When the dev content store (devStore) does not exist yet, starts the dev server once,
+ * waits until the store file appears and stops the server again. The server the tests use
+ * then finds a store that matches the content, writes nothing and reloads no page. The
+ * wait is bounded by the fixture's timeout.
+ */
+async function warmUp(): Promise<void> {
+  if (existsSync(devStore)) return;
+  const { child } = await startDevServer();
+  const ended = new Promise(resolve => child.once('close', resolve));
+  try {
+    while (!existsSync(devStore)) await new Promise(r => setTimeout(r, 100));
+  } finally {
+    child.kill();
+    await ended;
+  }
+}
+
+const test = base.extend<object, { devServer: DevServer }>({
   devServer: [
     // eslint-disable-next-line no-empty-pattern
-    async ({}, use, workerInfo) => {
+    async ({}, use) => {
       writeFixtures();
-      let child: ChildProcess | undefined;
+      let server: DevServer | undefined;
       try {
-        child = await startDevServer(workerInfo.project.use.baseURL!);
-        await use(child);
+        await warmUp();
+        server = await startDevServer();
+        await use(server);
       } finally {
-        child?.kill();
+        server?.child.kill();
         removeFixtures();
       }
     },
@@ -133,6 +165,12 @@ const test = base.extend<object, { devServer: ChildProcess }>({
     // every test having to name the fixture.
     { scope: 'worker', auto: true, timeout: 90_000 },
   ],
+  // The browser in the Playwright image reaches this server's port and nothing else.
+  connectOptions: [
+    async ({ devServer }, use) => use(connectOptions(devServer.port)),
+    { scope: 'worker' },
+  ],
+  baseURL: async ({ devServer }, use) => use(`http://localhost:${devServer.port}/`),
 });
 
 test.describe('a draft in src/drafts/ under astro dev', () => {
