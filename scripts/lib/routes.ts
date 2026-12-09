@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
 /**
- * Route discovery for scripts/watch-tests.mjs, kept free of side effects so
+ * Route discovery for scripts/watch-tests.ts, kept free of side effects so
  * tests/tooling.spec.ts can exercise it against a temporary dist/.
  *
  * Reads the same files the test suites read (tests/routes.ts), so what the
@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs';
  * Pathnames of every <loc> in dist/sitemap-*.xml, as a Set.
  * An unreadable dist/ yields an empty Set - the first build fills it in.
  */
-export function routesFromSitemap(distDir) {
+export function routesFromSitemap(distDir: string): Set<string> {
   try {
     return new Set(
       readdirSync(distDir)
@@ -32,6 +32,6 @@ export function routesFromSitemap(distDir) {
  * published draft or a brand new page looks like to the watcher: a route
  * with no baseline in either suite yet.
  */
-export function newRoutes(known, current) {
+export function newRoutes(known: Set<string>, current: Set<string>): string[] {
   return [...current].filter(route => !known.has(route)).sort();
 }

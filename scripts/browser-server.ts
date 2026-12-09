@@ -32,12 +32,12 @@ import { createRequire } from 'node:module';
 import { createServer, type AddressInfo, type Server } from 'node:net';
 import { dirname } from 'node:path';
 import { createInterface } from 'node:readline';
+import { SIGNALS } from './lib/signals.ts';
 
 /** The port run-server listens on inside the container. */
 const SERVER_PORT = 3000;
 const READY_TIMEOUT_MS = 30_000;
 const DOCKER_INFO_TIMEOUT_MS = 10_000;
-const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 
 /**
  * The container's command. It prints its id, waits for the go once

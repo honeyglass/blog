@@ -1,4 +1,4 @@
-import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,22 +11,22 @@ import { test, expect } from '@playwright/test';
  * src/content/blog/. While the watcher runs, that must lead to:
  *   1. a rebuild, and the article plus its tag pages showing up as new routes
  *   2. the prompt "Update content and visual baselines for them now?"
- *   3. on `y`: a preview of dist/ on its own port and both suites writing the
- *      missing baselines for exactly those routes
+ *   3. on `y`: both suites writing the missing baselines for exactly those
+ *      routes, each run against a preview of the copy's dist/
  *
  * All of that happens in a throwaway copy of the project under test-results/.
  * The watcher builds, serves and writes baselines there, so the real dist/,
- * the real baselines and the other suites that run at the same time against
- * port 4321 are untouched. The copy is removed at the end of the test.
+ * the real baselines and the other suites that run at the same time are
+ * untouched. The copy is removed at the end of the test.
  *
  * The article and its image come from tests/fixtures/watcher/. Nothing in
  * src/ is used as a fixture, so the test does not depend on what is currently
  * being written.
  *
- * The watcher is driven through two environment variables it exposes for this
- * purpose: WATCH_TESTS_PREVIEW_PORT moves its preview away from 4322 (where a
- * watcher you have open would put it) and WATCH_TESTS_ASSUME_TTY lets it ask
- * the question although stdin is a pipe.
+ * The watcher is driven through the environment variable it exposes for this
+ * purpose: WATCH_TESTS_ASSUME_TTY lets it ask the question although stdin is a
+ * pipe. Its Playwright runs take their browser from the Playwright image
+ * through WS_ENDPOINT, which this run passes on (scripts/browser-server.ts).
  */
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -34,7 +34,6 @@ const fixtures = `${repoRoot}tests/fixtures/watcher`;
 
 const ARTICLE = 'e2e-published-draft';
 const TAG = 'e2e-watcher';
-const PREVIEW_PORT = 4324;
 
 /** What the copy needs to build, test and serve like the real project. */
 const COPIED = [
@@ -89,12 +88,11 @@ type Watcher = {
 };
 
 function startWatcher(copy: string, { assumeTty }: { assumeTty: boolean }): Watcher {
-  const child = spawn(process.execPath, ['scripts/watch-tests.mjs'], {
+  const child = spawn(process.execPath, ['scripts/watch-tests.ts'], {
     cwd: copy,
     stdio: ['pipe', 'pipe', 'pipe'],
     env: {
       ...process.env,
-      WATCH_TESTS_PREVIEW_PORT: String(PREVIEW_PORT),
       WATCH_TESTS_ASSUME_TTY: assumeTty ? '1' : undefined,
       // The watcher's children (astro, playwright) must not see CI, or
       // Playwright would refuse to write baselines and the watcher would
@@ -127,15 +125,16 @@ function startWatcher(copy: string, { assumeTty }: { assumeTty: boolean }): Watc
   };
 }
 
-function cleanUp(copy: string, watcher?: Watcher) {
-  watcher?.child.kill();
-  try {
-    // The watcher stops its own preview after accepting; this catches an
-    // aborted run. The lock file is per project root, so this can only
-    // ever stop the copy's preview.
-    execFileSync('npx', ['astro', 'preview', 'stop'], { cwd: copy, stdio: 'ignore' });
-  } catch {
-    /* nothing was running */
+/**
+ * Stops the watcher and removes the copy. The watcher passes the signal on to a run it has
+ * going and ends with it, so the copy is free once the watcher ended.
+ */
+async function cleanUp(copy: string, watcher?: Watcher) {
+  const child = watcher?.child;
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const ended = new Promise(resolve => child.once('close', resolve));
+    child.kill();
+    await ended;
   }
   rmSync(copy, { recursive: true, force: true });
 }
@@ -167,11 +166,11 @@ test('publishing a draft: new routes are noticed, prompted for, and baselined on
     expect(noticed).toContain(`/blog/${ARTICLE}/`);
     expect(noticed).toContain(`/tags/${TAG}/`);
 
-    // 4. Say yes; both suites run against the watcher's own preview.
+    // 4. Say yes; both suites write their baselines.
     watcher.child.stdin?.write('y\n');
     await watcher.waitFor(/baselines updated|update run reported failures/, 150_000);
     const accepted = watcher.output();
-    expect(accepted).toContain(`updating baselines against http://localhost:${PREVIEW_PORT}`);
+    expect(accepted).toContain('updating content and visual baselines');
     expect(accepted).toMatch(/✓ baselines updated/);
 
     // 5. The new routes got baselines - in the copy, never here.
@@ -188,7 +187,7 @@ test('publishing a draft: new routes are noticed, prompted for, and baselined on
       false,
     );
   } finally {
-    cleanUp(copy, watcher);
+    await cleanUp(copy, watcher);
   }
 });
 
@@ -208,6 +207,6 @@ test('without a terminal the watcher prints the commands instead of asking', asy
     expect(watcher.output()).toMatch(/2 new routes in the sitemap/);
     expect(watcher.output()).not.toContain('[y/N]');
   } finally {
-    cleanUp(copy, watcher);
+    await cleanUp(copy, watcher);
   }
 });

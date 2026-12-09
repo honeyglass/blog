@@ -1,25 +1,24 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
-import { newRoutes, routesFromSitemap } from '../scripts/lib/routes.mjs';
+import { newRoutes, routesFromSitemap } from '../scripts/lib/routes.ts';
 
 /**
- * Guards our own test tooling, not the site. No browser, no server.
+ * Guards our own test tooling, not the site. No browser.
  *
- * 1. scripts/lib/routes.mjs - how `pnpm run test:watch` notices that a draft
+ * 1. scripts/lib/routes.ts - how `pnpm run test:watch` notices that a draft
  *    was published: it diffs the sitemap routes across a build and offers to
  *    write the missing baselines. If the diff went blind, publishing would
  *    silently leave both suites without a baseline for the new pages.
  *
- * 2. playwright.config.ts - the `BASE_URL` override the watcher uses to point
- *    Playwright at a preview on another port while it writes screenshot
- *    baselines. If the config stopped honouring it, those baselines would be
- *    taken from the dev server (toolbar, unminified markup) and fail the very
- *    next ordinary run. And what the browsers in the Playwright image may
- *    reach on this machine (`exposeNetwork`): the tested servers, nothing else.
+ * 2. playwright.config.ts - the servers a run tests: each run starts its own
+ *    preview and its own dev server on ports nobody else holds, and the
+ *    preview ends with the run. And what the browsers in the Playwright image
+ *    may reach on this machine (`exposeNetwork`): those servers, nothing else.
  */
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -30,7 +29,7 @@ function sitemap(...locs: string[]): string {
     .join('')}</urlset>`;
 }
 
-test.describe('scripts/lib/routes.mjs', () => {
+test.describe('scripts/lib/routes.ts', () => {
   let dist: string;
 
   test.beforeEach(() => {
@@ -85,65 +84,131 @@ test.describe('scripts/lib/routes.mjs', () => {
 test.describe('playwright.config.ts', () => {
   /**
    * The config is evaluated in a fresh Node process: this worker has already
-   * loaded it once with the default URL, and ESM modules are not re-evaluated.
-   * Node 24 strips the TypeScript types itself.
+   * loaded it once, and ESM modules are not re-evaluated. Node 24 strips the
+   * TypeScript types itself.
    */
   type Connect = { wsEndpoint: string; exposeNetwork: string };
-  function configWith(env: NodeJS.ProcessEnv): {
-    baseURL: string;
-    webServerUrl: string;
+  type Config = {
+    baseURL?: string;
+    devURL: string;
+    command: string;
+    wait: string;
     connect?: Connect;
     devConnect?: Connect;
-  } {
+  };
+  function configWith(env: NodeJS.ProcessEnv): Config {
     const script =
       "import config from './playwright.config.ts';" +
       "const dev = config.projects?.find(p => p.name === 'drafts-dev');" +
-      'console.log(JSON.stringify({ baseURL: config.use?.baseURL, webServerUrl: config.webServer?.url,' +
-      ' connect: config.use?.connectOptions, devConnect: dev?.use?.connectOptions }));';
+      'const { command, wait, ...rest } = config.webServer;' +
+      'console.log(JSON.stringify({ baseURL: config.use?.baseURL, devURL: dev?.use?.baseURL,' +
+      ' command, wait: wait.stdout.source, rest, connect: config.use?.connectOptions,' +
+      ' devConnect: dev?.use?.connectOptions }));';
     const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
       cwd: repoRoot,
-      env: { ...process.env, BASE_URL: undefined, WS_ENDPOINT: undefined, ...env },
+      env: {
+        ...process.env,
+        PREVIEW_PORT: undefined,
+        DEV_PORT: undefined,
+        WS_ENDPOINT: undefined,
+        ...env,
+      },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return JSON.parse(stdout.trim().split('\n').pop()!);
+    const config = JSON.parse(stdout.trim().split('\n').pop()!);
+    // The preview is found by its own output alone: no URL to check, nothing to reuse.
+    expect(config.rest).toEqual({ timeout: 15_000 });
+    return config;
   }
 
-  // No connect options: without WS_ENDPOINT the browsers run on this machine.
-  test('defaults to the preview port', () => {
-    expect(configWith({})).toEqual({
-      baseURL: 'http://localhost:4321/',
-      webServerUrl: 'http://localhost:4321/',
-    });
+  test('the tests point at the preview the run started, once it is up', () => {
+    expect(configWith({}).baseURL).toBeUndefined();
+    expect(configWith({ PREVIEW_PORT: '50123' }).baseURL).toBe('http://localhost:50123/');
   });
 
-  test('follows BASE_URL for both the tests and the server check', () => {
-    expect(configWith({ BASE_URL: 'http://localhost:4322/' })).toEqual({
-      baseURL: 'http://localhost:4322/',
-      webServerUrl: 'http://localhost:4322/',
+  test("reads the preview's port from the server's own Local line only", () => {
+    const wait = new RegExp(configWith({}).wait);
+    const portIn = (output: string) => output.match(wait)?.groups?.preview_port;
+    // As Astro prints it on a terminal, and as JSON where it detects an agent.
+    expect(portIn(' astro  v7.3.8 ready in 22 ms\n┃ Local    http://localhost:50067/\n')).toBe(
+      '50067',
+    );
+    expect(
+      portIn('{"message":" astro  v7.3.8 ready in 20 ms\\n┃ Local    http://localhost:50065/\\n"}'),
+    ).toBe('50065');
+    // Another server Astro mentions is not this run's preview.
+    expect(
+      portIn(
+        'Starting a new preview server alongside the one already running at http://localhost:4321 (pid 7).',
+      ),
+    ).toBeUndefined();
+  });
+
+  test('the dev server of drafts-dev gets a free port, which the workers inherit', () => {
+    const { devURL } = configWith({});
+    expect(devURL).toMatch(/^http:\/\/localhost:\d+\/$/);
+    expect(devURL).not.toBe('http://localhost:4323/');
+    expect(configWith({ DEV_PORT: '50124' }).devURL).toBe('http://localhost:50124/');
+  });
+
+  test('the preview ends when the run that holds its stdin ends', async () => {
+    const { command, wait } = configWith({});
+    // In a process group of its own, so a failed test can still stop all of it.
+    const preview = spawn('sh', ['-c', command], {
+      cwd: repoRoot,
+      detached: true,
+      stdio: ['pipe', 'pipe', 'inherit'],
     });
+    const ended = new Promise(resolve => preview.on('close', resolve));
+    try {
+      const url = await new Promise<string>((resolve, reject) => {
+        createInterface({ input: preview.stdout! }).on('line', line => {
+          const port = line.match(new RegExp(wait))?.groups?.preview_port;
+          if (port) resolve(`http://localhost:${port}/`);
+        });
+        preview.on('close', code => reject(new Error(`the preview ended with ${code}`)));
+      });
+      expect((await fetch(url)).ok).toBe(true);
+
+      preview.stdin!.end();
+      await ended;
+      await expect(fetch(url)).rejects.toThrow();
+    } finally {
+      if (preview.exitCode === null) process.kill(-preview.pid!, 'SIGKILL');
+    }
   });
 
   test('the browsers in the image reach the tested servers by their exact port', () => {
     const wsEndpoint = 'ws://127.0.0.1:32768/';
-    const { connect, devConnect } = configWith({ WS_ENDPOINT: wsEndpoint });
-    expect(connect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:4321' });
-    expect(devConnect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:4323' });
-
-    const watcher = configWith({ WS_ENDPOINT: wsEndpoint, BASE_URL: 'http://localhost:4324/' });
-    expect(watcher.connect?.exposeNetwork).toBe('localhost:4324');
-    // Without a port exposeNetwork would match every port of the host.
-    const noPort = configWith({ WS_ENDPOINT: wsEndpoint, BASE_URL: 'http://localhost/' });
-    expect(noPort.connect?.exposeNetwork).toBe('localhost:80');
+    const { connect, devConnect } = configWith({
+      WS_ENDPOINT: wsEndpoint,
+      PREVIEW_PORT: '50123',
+      DEV_PORT: '50124',
+    });
+    expect(connect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:50123' });
+    expect(devConnect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:50124' });
+    // In the runner, before the preview is up, there is nothing to reach.
+    expect(configWith({ WS_ENDPOINT: wsEndpoint }).connect).toBeUndefined();
   });
 
-  test('refuses a BASE_URL host that exposeNetwork would read as a pattern', () => {
-    for (const url of ['http://*:4321/', 'http://a,localhost:4321/', 'http://.localhost:4321/']) {
-      expect(
-        () => configWith({ WS_ENDPOINT: 'ws://127.0.0.1:32768/', BASE_URL: url }),
-        url,
-      ).toThrow(/plain host name only/);
+  // `@` makes the rest the host of a URL, `*` and `,` are patterns to exposeNetwork.
+  test('refuses a port variable that is anything but a port', () => {
+    for (const name of ['PREVIEW_PORT', 'DEV_PORT']) {
+      for (const value of ['@*:1', '4321@evil.example', '1,*', '0', '65536']) {
+        expect(
+          () => configWith({ WS_ENDPOINT: 'ws://127.0.0.1:32768/', [name]: value }),
+          `${name}=${value}`,
+        ).toThrow(/is not a port/);
+      }
     }
+    const highest = configWith({
+      WS_ENDPOINT: 'ws://127.0.0.1:32768/',
+      PREVIEW_PORT: '65535',
+      DEV_PORT: '65535',
+    });
+    expect(highest.connect?.exposeNetwork).toBe('localhost:65535');
+    expect(highest.devConnect?.exposeNetwork).toBe('localhost:65535');
   });
 
   // Playwright takes these over the config, and with them its exposeNetwork allow-list.

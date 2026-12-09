@@ -4,7 +4,7 @@
 # token. That flag skips the scripts of esbuild and workerd, which only check their platform
 # binary; a plain `pnpm install` here fails on them through strictDepBuilds. Its own
 # pnpm-workspace.yaml makes this folder a workspace root, so pnpm does not reach up to the
-# site's. The settings below are lean-code's template.
+# site's. The settings below are the organization's template.
 
 # pnpm reads its settings from this file, not from package.json. Every rule here is
 # also explained in SECURITY.md.

@@ -67,7 +67,7 @@ short ones. Not needed today; pick up when the CI `test` job gets slow:
       Scope: the sitemap-driven route sweep (`tests/routes.ts`), aria
       and screenshot baselines (`tests/content.spec.ts`, `tests/visual.spec.ts`),
       the baseline parity guard, the draft-aware watcher
-      (`scripts/watch-tests.mjs`), the Playwright config, and the GitHub
+      (`scripts/watch-tests.ts`), the Playwright config, and the GitHub
       Actions workflow (`ci.yml`).
 - [ ] #19 When the integration is done, add it as the first project under `src/content/projects/` (added 2026-08-25)
       Projects is the theme's portfolio section: one

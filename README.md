@@ -14,10 +14,12 @@ Deployed to Cloudflare Pages from GitHub Actions.
   the version and the sha512 of its tarball. If you have no pnpm, `corepack enable` gives
   you the one `package.json` names, hash included. A pnpm you already have switches to
   that version by itself.
-- **Docker** — the screenshots are made in the official Playwright image, see
-  [Visual regression tests](#visual-regression-tests). On a Mac through
+- **Docker** — every Playwright run takes its browsers from the official Playwright image,
+  see [Visual regression tests](#visual-regression-tests). On a Mac through
   [colima](https://github.com/abiosoft/colima); the test scripts start it when no Docker
   daemon answers.
+- **GitHub CLI** — `pnpm run sync` reads the CI state of `main` with `gh`, logged in
+  (`gh auth login`).
 
 ## Quickstart
 
@@ -25,19 +27,18 @@ Deployed to Cloudflare Pages from GitHub Actions.
 nvm use                              # Node 24, from .nvmrc
 corepack enable                      # or any pnpm, which switches to the pinned one
 pnpm install --frozen-lockfile       # same install CI does
-pnpm exec playwright install --with-deps
 pnpm run dev                         # http://localhost:4321
 ```
 
 Two of those steps are not the usual boilerplate:
 
 - No dependency runs an install script but `esbuild` and `sharp`, see the exceptions
-  below. Playwright therefore does **not** download its browsers on install; that is the
-  explicit command above.
+  below. Playwright downloads no browsers, and needs none on this machine: every test run
+  takes them from the Playwright image.
   The install does run this package's own `prepare` script, which installs the husky
   hooks.
-- `pnpm-workspace.yaml` holds the settings of lean-code's template, each explained in
-  [SECURITY.md](SECURITY.md): `minimumReleaseAge: 4320` (3 days), so a version published
+- `pnpm-workspace.yaml` holds the settings of the organization's template, each explained
+  in [SECURITY.md](SECURITY.md): `minimumReleaseAge: 4320` (3 days), so a version published
   minutes ago is not installed, `strictDepBuilds`, `blockExoticSubdeps`,
   `trustPolicy: no-downgrade` and `ignorePnpmfile`. The supply check refuses a setting
   outside the template.
@@ -78,26 +79,60 @@ All commands run from the root of the project.
 
 **Tests** — see [Testing](#testing)
 
-| Command                        | Action                                                            |
-| :----------------------------- | :---------------------------------------------------------------- |
-| `pnpm run test:all`            | Build, then the whole suite through `scripts/test.mjs`            |
-| `pnpm run test:e2e`            | Build, then every project but `content` (CI splits them in jobs)  |
-| `pnpm run test:content`        | Aria baselines only, read-only — never writes a baseline          |
-| `pnpm run test:visual`         | Screenshot baselines only, read-only, in the Playwright image     |
-| `pnpm run test:watch`          | Re-run the content tests on every change in `src/` or `tests/`    |
-| `pnpm run test:content:update` | Accept changed aria baselines                                     |
-| `pnpm run test:visual:update`  | Accept changed screenshot baselines, in the Playwright image      |
+| Command                        | Action                                                                   |
+| :----------------------------- | :----------------------------------------------------------------------- |
+| `pnpm run test`                | Every project of the config against `./dist/`, through `scripts/test.ts` |
+| `pnpm run test --project=<p>`  | One project, as each CI job runs it                                      |
+| `pnpm run test:content`        | Aria baselines only, compare only                                        |
+| `pnpm run test:visual`         | Screenshot baselines only, compare only                                  |
+| `pnpm run test:watch`          | Re-run the content tests on every change in `src/` or `tests/`           |
+| `pnpm run test:content:update` | Accept changed aria baselines                                            |
+| `pnpm run test:visual:update`  | Accept changed screenshot baselines                                      |
+
+Every one of them runs its browsers in the Playwright image.
 
 **Maintenance**
 
-| Command                | Action                                                                 |
-| :--------------------- | :--------------------------------------------------------------------- |
-| `pnpm run ncu`         | Interactive dependency update (`npm-check-updates`)                    |
-| `pnpm run sort`        | Sort `package.json`                                                    |
-| `pnpm run lint-staged` | eslint + prettier over staged files — what the pre-commit hook runs    |
-| `pnpm run prepare`     | Install the husky hooks (`pnpm install` runs it too)                   |
+| Command                 | Action                                                                 |
+| :---------------------- | :--------------------------------------------------------------------- |
+| `pnpm run sync`         | Bring the checkout in step with GitHub, see below                      |
+| `pnpm run lint`         | ESLint over the whole tree                                             |
+| `pnpm run typecheck`    | `astro sync`, then the TypeScript compiler over the whole tree         |
+| `pnpm run sort`         | Sort `package.json`                                                    |
+| `pnpm run lint-staged`  | eslint + prettier over staged files — what the pre-commit hook runs    |
+| `pnpm run prepare`      | Install the husky hooks (`pnpm install` runs it too)                   |
 
-There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
+Dependency updates come through Dependabot, see [Continuous integration](#continuous-integration).
+
+**`pnpm run sync`** (`scripts/sync.ts`) brings this checkout in step with GitHub. Before it
+touches anything it stops when HEAD is not the branch `main`, the branch that is pushed, or
+when `origin` names no GitHub repository. Then, in this order:
+
+1. `git fetch origin`.
+2. Reads CI of `origin/main`'s head with `gh`, from github.com and the repository `origin`
+   names: the jobs of the `ci.yml` run for its push to `main`, as GitHub Actions reports
+   them. When a job the deploy needs (`needs:` of the job `deploy`, and theirs) failed, it
+   prints the jobs and the run's URL and stops before it touches the checkout. A red job
+   the deploy does not need, such as `local-tooling`, is a warning. A needed job still
+   running does not stop it.
+3. `git rebase --no-autostash --fork-point --onto <that commit> origin/main`: your own
+   commits, found as `git pull --rebase` finds them, go on top of exactly the commit whose
+   CI it read. A changed tracked file or a conflict stops it with git's own message;
+   after a conflict, `git rebase --abort` undoes it.
+4. `pnpm install --frozen-lockfile` when the rebase changed `pnpm-lock.yaml`, so this
+   checkout's `node_modules` matches it.
+5. Without commits of your own on top it is done: `in sync with <sha>; CI green` (or
+   `running`).
+6. With commits of your own it tests exactly HEAD, the commit that is pushed: it adds a
+   temporary worktree of HEAD, installs there from the lockfile, runs `pnpm run build:only`
+   and the `content` and `visual` projects, removes the worktree on every path and ends
+   with the tests' exit code. Untracked files, files a local exclude hides, changes an
+   index flag hides and a `.env` of this checkout do not reach those tests. A red snapshot
+   test names the command that accepts it; run that command in this checkout and commit
+   what it writes.
+
+It stops at the first step that fails and fixes nothing. It never pushes, merges, comments
+or starts a workflow. Ctrl+C or another stop signal goes on to the step that runs.
 
 ## Project structure
 
@@ -109,10 +144,12 @@ There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
 ├── public/                            # static assets, copied into dist/ unchanged
 ├── scripts/
 │   ├── browser-server.ts              # runs a command with the browsers of the Playwright image
-│   ├── lib/routes.mjs                 # sitemap route diff used by the watcher, unit-tested
+│   ├── lib/bin.ts                     # the file a package's command runs, for the scripts
+│   ├── lib/routes.ts                  # sitemap route diff used by the watcher, unit-tested
 │   ├── list-failed-tests.ts           # CI: lists a run's failed tests for the PR comment
-│   ├── test.mjs                       # test runner: offers to accept changed baselines
-│   └── watch-tests.mjs                # re-runs the content tests on file changes
+│   ├── sync.ts                        # pnpm run sync: fetch, CI of main, rebase, install, tests
+│   ├── test.ts                        # test runner: offers to accept changed baselines
+│   └── watch-tests.ts                 # re-runs the content tests on file changes
 ├── src/
 │   ├── components/                    # .astro components
 │   ├── content/                       # collections: blog/, pages/, projects/
@@ -130,7 +167,7 @@ There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
 │   ├── fixtures/                      # watcher/ (article + image)
 │   ├── visual.spec.ts-snapshots/      # committed screenshots, made in the Playwright image
 │   ├── routes.ts                      # route discovery from dist/sitemap-*.xml
-│   └── *.spec.ts                      # content, visual, baseline-parity, drafts.build, drafts.dev, tooling, watcher, honey.glass (flows)
+│   └── *.spec.ts                      # content, visual, baseline-parity, drafts.build, drafts.dev, tooling, sync, watcher, honey.glass (flows)
 ├── astro.config.mjs
 ├── eslint.config.js
 ├── playwright.config.ts
@@ -201,14 +238,18 @@ Two consequences worth knowing:
 
 The suite is driven from `dist/`: `tests/routes.ts` reads the routes out of
 `dist/sitemap-*.xml`, so a new page is covered automatically and no test file has to
-be touched. That also means **a build has to exist and be current** — `test:all` and
-`test:e2e` build for you, a bare `pnpm exec playwright test` does not.
+be touched. That also means **a build has to exist and be current** — run
+`pnpm run build:only` first; `pnpm run sync` builds for you.
 
-`pnpm run test:all` is the entry point. It builds and then runs every project through
-`scripts/test.mjs`, which offers to accept changed baselines after a failed run — on an
-interactive terminal only; in a pipe or on CI it degrades to a hint naming the command
-that does it. `test:all` and `test:e2e` run through `scripts/browser-server.ts`, so every
-browser there comes from the Playwright image, as on CI.
+`pnpm run test` is the entry point. It runs every project of `playwright.config.ts`
+through `scripts/test.ts`, which offers to accept changed baselines after a failed run — on
+an interactive terminal only; in a pipe or on CI it degrades to a hint naming the command
+that does it. Each CI job runs the same script with `--project=<name>`. It runs through
+`scripts/browser-server.ts`, so every browser comes from the Playwright image, as on CI.
+
+Each run starts its own `astro preview` of `dist/` on a port the system picks, and stops it
+again when the run ends, also when the run is killed. A run never uses a server that is
+already there, such as one an earlier run left behind or one of another worktree.
 
 | Playwright project              | What it checks                                           | Baselines                         |
 | :------------------------------ | :------------------------------------------------------- | :-------------------------------- |
@@ -218,7 +259,7 @@ browser there comes from the Playwright image, as on CI.
 | `baselines`                     | baselines complete, none orphaned                        | —                                 |
 | `drafts-build`                  | nothing from `src/drafts/` reached `dist/`               | —                                 |
 | `drafts-dev`                    | drafts are listed under `astro dev`, `hidden` works      | —                                 |
-| `tooling`                       | the watcher's route diff and the `BASE_URL` override     | —                                 |
+| `tooling`                       | the watcher's route diff, a run's servers, `sync`        | —                                 |
 | `watcher`                       | `test:watch` publish flow, end to end, in a project copy | —                                 |
 
 The two `drafts-*` projects guard the [Writing](#writing) contract from both sides.
@@ -227,43 +268,42 @@ file currently in `src/drafts/`, that it has no route, no sitemap entry, no card
 RSS item and no tag page of its own; with an empty folder it reports itself as
 skipped instead of passing on nothing. `drafts-dev` needs a real dev server, because
 the build never reads the folder: the spec starts its own `astro dev --ignore-lock`
-on port 4323 (foreground, no lock file, so a dev server you have running is neither
-seen nor disturbed), writes two fixture articles into `src/drafts/` — one plain, one
-`hidden: true` — and removes them afterwards. The fixture names are gitignored
-(`src/drafts/e2e-*`), so an interrupted run cannot commit them. Both projects run
-locally in `test:all` and on CI in a `test` job each, so a dependency update that
-breaks the draft handling fails the pull request.
+on a free port the config picks for the run (foreground, no lock file, so a dev server
+you have running is neither seen nor disturbed), writes two fixture articles into
+`src/drafts/` — one plain, one `hidden: true` — and removes them afterwards. The fixture
+names are gitignored (`src/drafts/e2e-*`), so an interrupted run cannot commit them. Both
+projects run locally in `pnpm run test` and on CI in a `test` job each, so a dependency
+update that breaks the draft handling fails the pull request.
 
 `tooling` covers the tooling itself rather than the site: the sitemap route diff in
-`scripts/lib/routes.mjs` that lets `test:watch` notice a published draft, the
-`BASE_URL` override in `playwright.config.ts` that the watcher relies on to write
-screenshot baselines from a preview on another port, and which port of this machine's
-loopback the browsers in the Playwright image reach. No browser, no server.
+`scripts/lib/routes.ts` that lets `test:watch` notice a published draft, the servers a
+run starts in `playwright.config.ts` (own ports, the preview ending with the run), which
+port of this machine's loopback the browsers in the Playwright image reach, and every
+branch of `pnpm run sync` in scratch repositories, with fakes of `gh`, `pnpm` and `ssh`. No
+browser.
 
 `watcher` is the slow one (~1.5 min) and the only suite that exercises `test:watch`
 itself: it copies the project into `test-results/`, starts the watcher there, moves a
 fixture article (`tests/fixtures/watcher/`, with its own image) from `src/drafts/` to
 `src/content/blog/` and checks the whole publish flow — the two new routes are
-reported, the prompt appears, `y` starts a preview on port 4324 and both suites write
-baselines for exactly those routes into the copy. A second test withdraws the terminal
-and expects the commands to be printed instead. The copy is removed afterwards; the
-real `dist/`, baselines and your own watcher (port 4322) are never touched.
+reported, the prompt appears, and on `y` both suites write baselines for exactly those
+routes into the copy. A second test withdraws the terminal and expects the commands to be
+printed instead. The copy is removed afterwards; the real `dist/`, baselines and your own
+watcher are never touched.
 
 Ad-hoc Playwright runs, once `dist/` is current:
 
 ```sh
-pnpm exec playwright test --project=content         # a single project
-pnpm exec playwright test tests/content.spec.ts     # a single file
-pnpm exec playwright test --ui                      # interactive UI mode
-pnpm exec playwright test --debug                   # step through a run
+pnpm run test --project=content                     # a single project
+pnpm run test tests/content.spec.ts                 # a single file
 pnpm exec playwright show-report                    # the last HTML report
-pnpm exec playwright codegen http://localhost:4321  # record a new test
 ```
 
+A plain `pnpm exec playwright test` uses the browsers of this machine, which this setup
+does not install; put `node scripts/browser-server.ts` in front of it to use the image.
 The visual project refuses a browser that does not run on Linux, such as the one on a
-Mac: use `pnpm run test:visual`, or put `node scripts/browser-server.ts` in front of a
-command above. Any `PW_TEST_CONNECT_*` variable makes `playwright.config.ts` refuse to
-load, since Playwright would take it over the config's connect options.
+Mac. Any `PW_TEST_CONNECT_*` variable makes `playwright.config.ts` refuse to load, since
+Playwright would take it over the config's connect options.
 
 Locally `updateSnapshots` defaults to `'missing'`, so an ad-hoc `--project=content`
 run writes baselines that do not exist yet. Use `pnpm run test:content` for a check
@@ -273,7 +313,7 @@ that can only ever compare.
 
 Everything below was built for this repository rather than taken from the theme. Each
 line names the test that fails when a dependency update or a careless edit breaks it —
-locally in `test:all`, on CI in the `test` and `local-tooling` jobs of every pull request.
+locally in `pnpm run test`, on CI in the `test` and `local-tooling` jobs of every pull request.
 
 | Custom behaviour                                                                 | Guarded by                                          |
 | :------------------------------------------------------------------------------- | :-------------------------------------------------- |
@@ -287,8 +327,9 @@ locally in `test:all`, on CI in the `test` and `local-tooling` jobs of every pul
 | The imprint carries the source and GPL-3.0 notice                                | `content.spec.ts` (aria), `visual.spec.ts`          |
 | Every route in the sitemap has an aria and a screenshot baseline                 | `content.spec.ts`, `visual.spec.ts` via `routes.ts` |
 | A baseline whose route is gone (article moved back to `src/drafts/`) is reported | `baseline-parity.spec.ts`                           |
-| `test:watch` notices new routes after a build (a published draft)                | `tooling.spec.ts` → `scripts/lib/routes.mjs`        |
-| `BASE_URL` points the tests at another port (the watcher's preview)              | `tooling.spec.ts` → `playwright.config.ts`          |
+| `test:watch` notices new routes after a build (a published draft)                | `tooling.spec.ts` → `scripts/lib/routes.ts`         |
+| A run starts its servers on ports of its own; the preview ends with the run      | `tooling.spec.ts` → `playwright.config.ts`          |
+| `pnpm run sync` stops off `main`, on red CI or a conflict; tests HEAD; no push   | `sync.spec.ts` → `scripts/sync.ts`                  |
 | The browsers in the image reach this machine's loopback on the tested port only  | `tooling.spec.ts` → `playwright.config.ts`          |
 | `test:watch` asks on publish and writes both baselines on `y`                    | `watcher.spec.ts`                                   |
 | `test:watch` prints the commands instead when there is no terminal               | `watcher.spec.ts`                                   |
@@ -319,19 +360,16 @@ Every public page is compared against a committed accessibility-tree baseline
   (Chromium, Firefox, WebKit), so a content change is reviewed in one place.
 
 **Watch mode while writing** — re-runs the content tests on every change to
-`src/` or `tests/`, in a second terminal next to the dev server:
+`src/` or `tests/`, in a terminal of its own:
 
 ```sh
-# Terminal 1
-pnpm run dev
-# Terminal 2
 pnpm run test:watch
 ```
 
-Playwright reuses the running dev server (`reuseExistingServer`), so there is
-no preview build in the loop; a change under `src/` triggers `astro build`
-first because the test list comes from `dist/`. Without a dev server it starts
-`astro preview` on its own.
+A change under `src/` triggers `astro build` first, because the test list comes from
+`dist/`; each content run then starts its own preview of that build. The watcher runs
+inside `scripts/browser-server.ts`, so its runs share one container of the Playwright
+image while it watches.
 
 The watcher also diffs the route list across each build. A route that was not in the
 sitemap before — a published draft, a new page — has no baseline in either suite, so
@@ -346,10 +384,9 @@ that is the one case where it offers to write both:
   Update content and visual baselines for them now? [y/N]
 ```
 
-Answering `y` starts `astro preview` on port 4322 and points Playwright at it via
-`BASE_URL`; the screenshots are written by `pnpm run test:visual:update`, in the
-Playwright image. Screenshots must not be taken against the dev server: it renders the Astro
-dev toolbar and unminified markup, and such a baseline would fail the very next
+Answering `y` writes the aria and then the screenshot baselines, each run against its own
+preview of `dist/`. Screenshots must not be taken against the dev server: it renders the
+Astro dev toolbar and unminified markup, and such a baseline would fail the very next
 ordinary run. Everything else stays on the fast content-only loop — a full visual run
 costs ~30s and would make the watcher useless while editing.
 
@@ -359,7 +396,7 @@ costs ~30s and would make the watcher useless while editing.
 pnpm run test:content:update
 ```
 
-`pnpm run test:all` and `pnpm run test:e2e` go through `scripts/test.mjs`, which
+`pnpm run test` and the scripts built on it go through `scripts/test.ts`, which
 asks after a failed run whether to do that for you. One question covers both
 snapshot suites, so a single `y` settles a run where screenshots _and_ aria
 trees drifted:
@@ -450,10 +487,14 @@ and on pushes to `main`. Every job that installs runs the supply check of
 the install and again after it, see [SECURITY.md](SECURITY.md).
 
 - **format** — `pnpm run format:check`.
+- **lint** — `pnpm run lint`.
+- **typecheck** — `pnpm run typecheck`. Node runs the TypeScript in `scripts/` without
+  checking its types, so this job is where a type error shows.
 - **build** — builds `dist/` once and uploads it as the artifact `build-artifact`; the
   jobs below download it by its id.
 - **test** — one job per Playwright project of the site, in parallel, each against that
-  `dist/`: `test (visual)`, `test (content)` and so on. A red job names the project.
+  `dist/` with `pnpm run test --project=<name>`: `test (visual)`, `test (content)` and so
+  on. A red job names the project.
 - **local-tooling** — the projects `tooling` and `watcher` in one job; they guard this
   repository's local tooling rather than the site.
 - **deploy-dry-run** — what `deploy` does up to the Cloudflare token: installs `deploy/`
@@ -461,9 +502,10 @@ the install and again after it, see [SECURITY.md](SECURITY.md).
   such as a Dependabot update of `deploy/`, fails here before its merge.
 - **comment** — on a pull request from this repository with failed tests, comments them,
   see below.
-- **deploy** — on a push to `main` only, once `format`, `build` and every `test` job
-  passed; it does not wait for `local-tooling`. One deploy runs at a time, and only the
-  commit that is still `main`'s head deploys; an older run skips the step.
+- **deploy** — on a push to `main` only, once `format`, `lint`, `typecheck`, `build` and
+  every `test` job passed; it does not wait for `local-tooling`. One deploy runs at a
+  time, and only the commit that is still `main`'s head deploys; an older run skips the
+  step.
 
 The Playwright jobs take their browsers from the Playwright image
 (`scripts/browser-server.ts`), the same as a local run; no browser is installed on the

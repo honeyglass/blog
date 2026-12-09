@@ -1,7 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { stripVTControlCharacters } from 'node:util';
 import { test as base, expect } from '@playwright/test';
+import { binOf } from '../scripts/lib/bin.ts';
 
 /**
  * Drafts are visible under `astro dev` - and only there.
@@ -10,9 +12,10 @@ import { test as base, expect } from '@playwright/test';
  * a real dev server, because `astro build` never reads `src/drafts/` and the
  * preview of dist/ therefore cannot show what the folder does. The suite starts
  * its own `astro dev` on the project's baseURL (playwright.config.ts, which
- * also lets the browser reach it) with `--ignore-lock`: that runs in the
- * foreground, writes no lock file and neither sees nor disturbs a dev server
- * you have running yourself. It is stopped when the worker ends.
+ * picks a free port for each run and lets the browser reach it) with
+ * `--ignore-lock`: that runs in the foreground, writes no lock file and neither
+ * sees nor disturbs a dev server you have running yourself. It is stopped when
+ * the worker ends.
  *
  * Two fixture articles are written into `src/drafts/` for the duration of the
  * run and removed afterwards. Their names are gitignored (`src/drafts/e2e-*`),
@@ -66,15 +69,19 @@ function removeFixtures() {
 
 async function startDevServer(url: string): Promise<ChildProcess> {
   const port = new URL(url).port;
-  const child = spawn('npx', ['astro', 'dev', '--ignore-lock', '--port', port], {
-    cwd: repoRoot,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    // Astro 7 daemonizes `astro dev` on its own when it detects an AI agent
-    // environment, and refuses `--ignore-lock` in that mode. Any value in
-    // this variable turns the detection off; it is otherwise only read by
-    // the daemon's child, which this foreground server never is.
-    env: { ...process.env, ASTRO_DEV_BACKGROUND: '0' },
-  });
+  const child = spawn(
+    process.execPath,
+    [binOf('astro', 'astro'), 'dev', '--ignore-lock', '--port', port],
+    {
+      cwd: repoRoot,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      // Astro 7 daemonizes `astro dev` on its own when it detects an AI agent
+      // environment, and refuses `--ignore-lock` in that mode. Any value in
+      // this variable turns the detection off; it is otherwise only read by
+      // the daemon's child, which this foreground server never is.
+      env: { ...process.env, ASTRO_DEV_BACKGROUND: '0' },
+    },
+  );
   let output = '';
   child.stdout?.on('data', chunk => (output += chunk));
   child.stderr?.on('data', chunk => (output += chunk));
@@ -84,20 +91,23 @@ async function startDevServer(url: string): Promise<ChildProcess> {
     if (child.exitCode !== null) {
       throw new Error(`astro dev exited with ${child.exitCode}:\n${output}`);
     }
-    // Vite moves to the next free port when the port is taken; the tests
-    // would then hit whatever answers on the port instead. Fail loudly.
-    // Only the server's own "Local" line counts - astro also echoes the
-    // URL of any other dev server it finds running.
-    const other = output.match(/Local\s+https?:\/\/localhost:(\d+)/);
-    if (other && other[1] !== port) {
+    // The server counts only once its own "Local" line names the port:
+    // Vite moves to the next free port when the port is taken, and the tests
+    // would then hit whatever answers on the port instead. Fail loudly. Astro
+    // also echoes the URL of any other dev server it finds running, but never
+    // on a "Local" line. Astro colours the URL, so the colours go first.
+    const local = stripVTControlCharacters(output).match(/Local\s+https?:\/\/localhost:(\d+)/);
+    if (local && local[1] !== port) {
       child.kill();
-      throw new Error(`Port ${port} is taken; astro dev moved to ${other[1]}.`);
+      throw new Error(`Port ${port} is taken; astro dev moved to ${local[1]}.`);
     }
-    try {
-      const response = await fetch(new URL('blog/', url));
-      if (response.ok) return child;
-    } catch {
-      /* not up yet */
+    if (local) {
+      try {
+        const response = await fetch(new URL('blog/', url));
+        if (response.ok) return child;
+      } catch {
+        /* not up yet */
+      }
     }
     await new Promise(r => setTimeout(r, 250));
   }
