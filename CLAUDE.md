@@ -4,7 +4,7 @@
 
 - Never commit, push or update baselines by hand in this repo — the tools own
   that.
-- "commit" / "commit messages" / "committe das" → commit through lean-code's
+- "commit" / "commit messages" / "committe das" → commit through the
   `commit_auto` tool.
 - "deploy" / "release" / "sync" / "veröffentlichen" / "live stellen" → run
   `/astro:sync`. It commits local changes through `commit_auto`, runs
