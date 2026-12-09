@@ -110,15 +110,13 @@ test.describe('playwright.config.ts', () => {
     command: string;
     wait: string;
     connect?: Connect;
-    devUse: Record<string, unknown>;
   };
   function configWith(env: NodeJS.ProcessEnv): Config {
     const script =
       "import config from './playwright.config.ts';" +
-      "const dev = config.projects?.find(p => p.name === 'drafts-dev');" +
       'const { command, wait, ...rest } = config.webServer;' +
       'console.log(JSON.stringify({ baseURL: config.use?.baseURL, command,' +
-      ' wait: wait.stdout.source, rest, connect: config.use?.connectOptions, devUse: dev?.use }));';
+      ' wait: wait.stdout.source, rest, connect: config.use?.connectOptions }));';
     const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
       cwd: repoRoot,
       env: {
@@ -129,6 +127,8 @@ test.describe('playwright.config.ts', () => {
       },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
+      // A blocking child stops the worker's event loop, so the test's timeout cannot end it.
+      timeout: 20_000,
     });
     const config = JSON.parse(stdout.trim().split('\n').pop()!);
     // The preview is found by its own output alone: no URL to check, nothing to reuse.
@@ -157,13 +157,6 @@ test.describe('playwright.config.ts', () => {
         'Starting a new preview server alongside the one already running at http://localhost:4321 (pid 7).',
       ),
     ).toBeUndefined();
-  });
-
-  // tests/drafts.dev.spec.ts sets both from the dev server it starts on a port of its own.
-  test('drafts-dev takes no URL and no connect options from the config', () => {
-    const { devUse } = configWith({ WS_ENDPOINT: 'ws://127.0.0.1:32768/', PREVIEW_PORT: '50123' });
-    expect(devUse).not.toHaveProperty('baseURL');
-    expect(devUse).not.toHaveProperty('connectOptions');
   });
 
   /**

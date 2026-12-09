@@ -153,8 +153,11 @@ test('a draft present at build time reaches nothing of the build', () => {
     const build = spawnSync(process.execPath, [binOf('astro', 'astro'), 'build', '--silent'], {
       cwd: copy,
       encoding: 'utf8',
+      // A blocking child stops the worker's event loop, so the test's timeout cannot end it:
+      // the build gets its own bound, below the test's.
+      timeout: 100_000,
     });
-    expect(build.status, `${build.stdout}${build.stderr}`).toBe(0);
+    expect(build.status, `${build.error?.message ?? ''}${build.stdout}${build.stderr}`).toBe(0);
 
     const dist = join(copy, 'dist');
     const routes = routesFromSitemap(dist);

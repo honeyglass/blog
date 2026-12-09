@@ -185,6 +185,8 @@ class Scratch {
       env: this.env,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
+      // A blocking child stops the worker's event loop, so the test's timeout cannot end it.
+      timeout: 20_000,
     }).trim();
   }
 
@@ -276,8 +278,11 @@ class Scratch {
       cwd: this.checkout,
       env: this.syncEnv(env),
       stdio: ['ignore', fd, fd],
+      // A blocking child stops the worker's event loop, so the test's timeout cannot end it.
+      timeout: 20_000,
     });
     closeSync(fd);
+    if (result.error) throw result.error;
     const output = stripVTControlCharacters(readFileSync(outputFile, 'utf8'));
     const calls = this.calls();
     return { code: result.status, output, lastLine: output.trim().split('\n').pop(), calls };
