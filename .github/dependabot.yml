@@ -2,18 +2,20 @@
 # Dependabot replaces the id and the version comment together, so a pull request shows
 # which release the new id belongs to.
 #
-# A release has to be three days old before Dependabot proposes it, the same margin that
-# minimumReleaseAge in pnpm-workspace.yaml gives pnpm. Most compromised releases are
+# A release has to be three days old before Dependabot proposes it, the same three days
+# that minimumReleaseAge in pnpm-workspace.yaml gives pnpm. Most compromised releases are
 # found and pulled within hours; the three days are the margin around that. The npm entry
 # also covers pnpm-lock.yaml.
 version: 2
 updates:
-  - package-ecosystem: 'github-actions'
-    directory: '/'
+  - package-ecosystem: github-actions
+    directory: /
+    # Same fixed time in every repository, Sunday 11:00 in Berlin, so pull requests arrive together.
     schedule:
-      interval: 'weekly'
-      day: 'sunday'
+      interval: weekly
+      day: sunday
       time: '11:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 3
     groups:
@@ -23,12 +25,38 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
-  - package-ecosystem: 'npm'
-    directory: '/'
+  - package-ecosystem: npm
+    # One npm entry per pnpm-lock.yaml. The members of a pnpm workspace share the root's
+    # lockfile, so '/' covers them; a folder with a lockfile of its own gets an entry of its own.
+    directory: /
     schedule:
-      interval: 'weekly'
-      day: 'sunday'
+      interval: weekly
+      day: sunday
       time: '11:00'
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 3
+    # The Node types follow the Node version blog runs on (.nvmrc), not the newest Node;
+    # types of a newer major would allow calls that Node 24 does not have.
+    ignore:
+      - dependency-name: '@types/node'
+        update-types:
+          - 'version-update:semver-major'
+    groups:
+      all-dependencies:
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
+  # The deploy's own lockfile, deploy/pnpm-lock.yaml: wrangler and its tree.
+  - package-ecosystem: npm
+    directory: /deploy
+    schedule:
+      interval: weekly
+      day: sunday
+      time: '11:00'
+      timezone: Europe/Berlin
     cooldown:
       default-days: 3
     groups:

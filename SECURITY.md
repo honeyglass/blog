@@ -3,13 +3,148 @@
 Six documented supply chain attacks on GitHub Actions between 2024 and 2026 follow one
 pattern. Something the workflow depends on is replaced, and the workflow hands it a
 token. These are the rules this repository follows, and each one also stands as a
-comment at the line where it acts: in `scripts/browser-server.ts`, in
-`playwright.config.ts` or in `tests/visual.spec.ts`.
+comment at the line where it acts: in a workflow, in `pnpm-workspace.yaml`, in
+`.github/dependabot.yml`, in `scripts/browser-server.ts`, in `playwright.config.ts` or in
+`tests/visual.spec.ts`.
 The settings of the organization honeyglass act on GitHub, not in a file of this repository:
 the two rulesets, the workflow token's default, the pinning by commit id and pull requests by
 GitHub Actions. The program `organization` of
 [honeyglass/actions](https://github.com/honeyglass/actions/tree/main/organization) writes them,
 and its README lists them with the steps only the person does in the browser.
+
+Serkan Sipahi collected these rules over 2026, from January to November, and built the supply
+check below from them.
+
+> [!IMPORTANT]
+> **Every CI run starts with the supply check of
+> [honeyglass/actions](https://github.com/honeyglass/actions/tree/main/supply-check).**
+> It runs before any dependency is installed, pinned to a full commit id like every other
+> action. It is an allow list: a dependency passes only as a registry version, an `npm:` alias,
+> a link to a folder this repository tracks, or a pinned commit of a git source that the check
+> lists for this repository, under the package name the list binds it to. A pnpm setting passes
+> only as the template sets it, and a pnpmfile, a `.npmrc` key or a tracked path in a
+> `node_modules` folder never passes.
+> After the install it runs a second time and fails the job on a symlink that leads out of the
+> checkout.
+
+## Workflows and dependencies
+
+- **Everything taken from elsewhere is pinned to a full commit id, never to a tag, and
+  never copied.** An action is named as `uses: <owner>/<repo>@<sha>`, a package from a
+  git repository as `github:<owner>/<repo>#<sha>`. A tag can be moved to another commit
+  by anyone who gains write access to the repository, and every workflow that names that
+  tag then runs their code on its next run. That is how `tj-actions/changed-files` was
+  compromised in March 2025. A commit id addresses the content and cannot be moved, and
+  unlike a copy it shows where the code comes from.
+  The one exception is the Playwright image, named by its tag; see
+  [Screenshot baselines](#screenshot-baselines).
+- **`permissions: contents: read` stands at the top of every workflow.** A token that
+  cannot write cannot push, tag or publish a release.
+  One job asks for more: `comment` in `ci.yml` gets `pull-requests: write`, see below.
+- **`pull_request`, never `pull_request_target`.** The second one runs in the context
+  of the target repository, with a writable token and the secrets in reach, while it
+  checks out the fork's code. That is the pattern known as Pwn Request.
+- **`actions/checkout` runs with `persist-credentials: false`.** Otherwise the job's
+  token stays in `.git/config`, and every later step, including anything a dependency
+  runs, can read it and use it.
+- **No secrets.** No job gets a secret but the merge app's key below; any other exception stands
+  in this repository's README.
+  CI needs no Claude token, since it makes no model call: `CLAUDE_CODE_OAUTH_TOKEN` and
+  `ANTHROPIC_API_KEY` stay out of GitHub, as each is valid for a year or more.
+- **Dependabot moves the pins forward weekly.** A pin nobody updates rots, and a rotten
+  pin is an action that no longer gets its fixes.
+- **Dependabot's minor and patch updates merge without the person, and nothing else does.**
+  `dependabot-auto-merge.yml` runs two jobs, and only the second gets a secret: the key of the
+  GitHub App honeyglass-dependabot-auto-merge, a Dependabot secret that only a workflow
+  Dependabot starts can read. The job `check` runs the check's npm code with the job's read-only
+  token and no secret. It lets a pull request through only when Dependabot opened it and pushed
+  its one verified commit, the commit changes nothing but `package.json` and `pnpm-lock.yaml`,
+  every update moves a minor or patch version, and every check the default branch requires
+  passed, the supply check among them. A major version and an update of a GitHub Action wait for
+  the person. The job `merge` runs on a machine of its own, where no npm code ran, and merges
+  with `gh` alone the head commit `check` judged. The ruleset `main: only the person` lets the
+  app change the default branch through a pull request only.
+  The key stays safe this way: neither job checks out or runs code of the pull request, and the
+  app's token `merge` makes can write only this repository's contents and pull requests, after
+  the checks passed, and is revoked when the job ends.
+  The merge is a push to `main`, so it deploys, see below.
+- **The package manager is pinned by hash.** `packageManager` in `package.json` names
+  pnpm with the sha512 of its tarball, and Corepack, which ships with Node, refuses a
+  download whose hash differs. No action installs pnpm: the one that would reads the
+  version and drops the hash. The hash was checked against the integrity record the
+  registry keeps for that version.
+- **Dependencies install frozen and three days late.** `pnpm install --frozen-lockfile`
+  refuses when the lockfile and `package.json` disagree, and every package in the
+  lockfile carries its integrity hash. `minimumReleaseAge` in `pnpm-workspace.yaml`
+  keeps pnpm from resolving a version younger than three days, and Dependabot waits
+  the same three days before it opens a pull request, because a compromised release
+  is usually found and pulled within hours. `blockExoticSubdeps` lets only a dependency
+  named in `package.json` come from a git repository or a tarball URL, and
+  `trustPolicy: no-downgrade` fails the install when a version carries weaker proof of
+  its origin than the versions before it, which is what a stolen npm token looks like.
+  The three days hold only for versions from the npm registry: a `github:` dependency
+  and an action are held by their commit id alone.
+- **No dependency runs an install script, and no pnpmfile loads.** pnpm blocks the
+  lifecycle scripts of dependencies, the allow list `allowBuilds` in `pnpm-workspace.yaml`
+  names only the exceptions this repository's README lists, and `strictDepBuilds` turns a
+  script that would have been skipped into an install that fails. `ignorePnpmfile: true`
+  keeps pnpm from loading a `.pnpmfile.cjs`, whose code would run at every install, and the
+  supply check refuses a `pnpm-workspace.yaml` without it.
+- **No job restores a cache.** `actions/setup-node` runs with `package-manager-cache: false`
+  and nothing caches the Playwright image, so no package store or image another run saved
+  reaches a job. Every job installs from the lockfile, and every Playwright job pulls the
+  image anew.
+
+## Tests and deploy
+
+- **The jobs that run the pull request's npm code can only read.** `format`, `build`,
+  `test`, `local-tooling` and `deploy-dry-run` hold `contents: read` and nothing else. A
+  failed Playwright job lists its failed tests and uploads them as an artifact; the job
+  `comment` posts them with `pull-requests: write`. That job runs no npm code: it executes
+  `.github/scripts/comment-failed-tests.cjs` from the pull request's base commit, never from
+  the pull request. The artifact is text from the npm jobs, so the script checks its shape
+  before a value reaches the comment: an allow list of the fields with the type and the form
+  of each, at most 64 KiB and 200 tests per job, and a job name of lowercase letters, digits
+  and dashes. An unknown key, a wrong type or a size over the limits refuses the file and the
+  comment; a value of the right type outside its form turns that one test into the fixed
+  text "a test whose title the check refused" (or project, file, line), and the others are
+  posted. It does not search the text for tricks. Every value stands in the comment inside a
+  code span, which GitHub renders literally: no Markdown, HTML, link or mention, and the body
+  stays within GitHub's 65,536 characters. The job runs only for a pull request from this
+  repository; a fork's run gets a read-only token whatever the job asks for.
+  The job itself comes from the pull request's `ci.yml`, as every job of a `pull_request`
+  run does. A fork's token cannot write, and Dependabot changes no workflow file without the
+  person, so no code from outside runs with the write token.
+- **Only a push to `main` deploys, after every check of the site.** The job `deploy` runs
+  when `github.event_name == 'push' && github.ref == 'refs/heads/main'`, an allow list of
+  one event and one branch; a pull request, Dependabot's included, never deploys. It needs
+  `format`, `build` and every `test` job, so a red check of the site stops it. The
+  `local-tooling` job guards this repository's local tooling, not the site, and the deploy
+  does not wait for it.
+- **Only `main`'s head deploys, one deploy at a time.** Before the step that deploys, a step
+  without the Cloudflare secrets reads `main`'s head through GitHub's API with the job's
+  read token, and the deploy runs only when it is the commit of this run. An older run that
+  finishes after a newer push, or an old run started again, skips the deploy, so production
+  never goes back to an older commit. `concurrency: deploy` without `cancel-in-progress`
+  lets one deploy run at a time and never cancels a running one; a waiting one gives way to
+  a newer one.
+- **The site is built once, and the deploy pushes what the tests checked.** The job `build`
+  uploads `dist/` and hands on the artifact's id; every Playwright job and the deploy
+  download it by that id, not by its name. Code in a later job that replaced the artifact
+  would give it a new id, and the download would fail.
+- **The Cloudflare token reaches only the step that deploys, and runs only wrangler.**
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set in the environment of that one
+  step. The job installs `deploy/`, a workspace of its own whose `pnpm-lock.yaml` holds
+  wrangler and its tree and nothing of the site, so no package of the site runs in the job
+  that holds the token. Besides wrangler's tree, only the supply check's own pinned
+  dependencies run there, before the step with the token. wrangler is pinned by that
+  lockfile like every other package: the supply check reads it, the three days apply, and
+  Dependabot updates it. The job installs with `--ignore-scripts`, so no install script runs
+  either, and `deploy/` keeps `allowBuilds` empty. No action stands between the step and
+  wrangler: `cloudflare/wrangler-action` installed wrangler itself, from a version range,
+  when it found none.
+  The job `deploy-dry-run` does the same install and runs wrangler on every run, with no
+  secret, so a pull request that breaks either fails before it merges.
 
 ## The organization
 

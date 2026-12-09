@@ -10,9 +10,10 @@ Deployed to Cloudflare Pages from GitHub Actions.
 ## Requirements
 
 - **Node 24** — pinned in `.nvmrc`; CI reads the same file via `node-version-file`.
-- **pnpm 11** — pinned in `package.json` (`"packageManager": "pnpm@11.21.0"`). Any pnpm
-  11 works; `corepack enable` is only the most convenient way to get exactly the pinned
-  version, since a package manager installed separately can drift away from it.
+- **pnpm 12** — pinned in `package.json` (`"packageManager": "pnpm@12.9.0+sha512…"`),
+  the version and the sha512 of its tarball. If you have no pnpm, `corepack enable` gives
+  you the one `package.json` names, hash included. A pnpm you already have switches to
+  that version by itself.
 - **Docker** — the screenshots are made in the official Playwright image, see
   [Visual regression tests](#visual-regression-tests). On a Mac through
   [colima](https://github.com/abiosoft/colima); the test scripts start it when no Docker
@@ -22,25 +23,41 @@ Deployed to Cloudflare Pages from GitHub Actions.
 
 ```sh
 nvm use                              # Node 24, from .nvmrc
-corepack enable                      # or install pnpm 11 some other way
+corepack enable                      # or any pnpm, which switches to the pinned one
 pnpm install --frozen-lockfile       # same install CI does
 pnpm exec playwright install --with-deps
-pnpm run prepare                     # install the husky git hooks
 pnpm run dev                         # http://localhost:4321
 ```
 
 Two of those steps are not the usual boilerplate:
 
-- `.npmrc` sets `ignore-scripts=true`, so no install script runs — neither from a
-  dependency nor from this package. Playwright therefore does **not** download its
-  browsers on install, and husky does **not** install its hooks; both are the two
-  explicit commands above. Packages that legitimately need a build step are opted
-  in one by one under `allowBuilds` in `pnpm-workspace.yaml`.
-- `pnpm-workspace.yaml` also sets `minimumReleaseAge: 4320` (3 days) as supply-chain
-  protection: a version published minutes ago is not installed. Its
-  `publicHoistPattern` entry hoists `cookie` into the project root, because Astro's
-  prerender worker resolves bare imports from the cwd and must not escape to a
-  parent `node_modules`.
+- No dependency runs an install script but `esbuild` and `sharp`, see the exceptions
+  below. Playwright therefore does **not** download its browsers on install; that is the
+  explicit command above.
+  The install does run this package's own `prepare` script, which installs the husky
+  hooks.
+- `pnpm-workspace.yaml` holds the settings of lean-code's template, each explained in
+  [SECURITY.md](SECURITY.md): `minimumReleaseAge: 4320` (3 days), so a version published
+  minutes ago is not installed, `strictDepBuilds`, `blockExoticSubdeps`,
+  `trustPolicy: no-downgrade` and `ignorePnpmfile`. The supply check refuses a setting
+  outside the template.
+
+The exceptions of this repository to the rules in [SECURITY.md](SECURITY.md), each
+approved by the person:
+
+- `allowBuilds` in `pnpm-workspace.yaml` lets `esbuild` and `sharp` run their install
+  scripts; `strictDepBuilds` fails the install for any other package that has one.
+- `publicHoistPattern` hoists `cookie` into the project root, because Astro's prerender
+  worker resolves bare imports from the cwd and must not escape to a parent
+  `node_modules`.
+- The secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` reach the one step that
+  deploys, see [Deployment](#deployment).
+- The Playwright image is named by its tag, not by a commit id or digest, see
+  [Visual regression tests](#visual-regression-tests) and SECURITY.md.
+
+The supply check of
+[honeyglass/actions](https://github.com/honeyglass/actions/tree/main/supply-check) lists
+the first two for `honeyglass/blog` (`core/template.ts`) and refuses any other.
 
 Before running the test suite, see [Testing](#testing) — it needs a build in `dist/`.
 
@@ -64,7 +81,7 @@ All commands run from the root of the project.
 | Command                        | Action                                                            |
 | :----------------------------- | :---------------------------------------------------------------- |
 | `pnpm run test:all`            | Build, then the whole suite through `scripts/test.mjs`            |
-| `pnpm run test:e2e`            | Build, then flows + visual + parity guard (what CI's `test` runs) |
+| `pnpm run test:e2e`            | Build, then every project but `content` (CI splits them in jobs)  |
 | `pnpm run test:content`        | Aria baselines only, read-only — never writes a baseline          |
 | `pnpm run test:visual`         | Screenshot baselines only, read-only, in the Playwright image     |
 | `pnpm run test:watch`          | Re-run the content tests on every change in `src/` or `tests/`    |
@@ -78,7 +95,7 @@ All commands run from the root of the project.
 | `pnpm run ncu`         | Interactive dependency update (`npm-check-updates`)                    |
 | `pnpm run sort`        | Sort `package.json`                                                    |
 | `pnpm run lint-staged` | eslint + prettier over staged files — what the pre-commit hook runs    |
-| `pnpm run prepare`     | Install the husky hooks (not automatic, see [Quickstart](#quickstart)) |
+| `pnpm run prepare`     | Install the husky hooks (`pnpm install` runs it too)                   |
 
 There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
 
@@ -87,11 +104,13 @@ There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
 ```text
 ├── .github/
 │   ├── scripts/                       # comment-failed-tests.cjs — posts failing tests on a PR
-│   └── workflows/                     # ci.yml
+│   └── workflows/                     # ci.yml, dependabot-auto-merge.yml
+├── deploy/                            # wrangler with a lockfile of its own, for the deploy job
 ├── public/                            # static assets, copied into dist/ unchanged
 ├── scripts/
 │   ├── browser-server.ts              # runs a command with the browsers of the Playwright image
 │   ├── lib/routes.mjs                 # sitemap route diff used by the watcher, unit-tested
+│   ├── list-failed-tests.ts           # CI: lists a run's failed tests for the PR comment
 │   ├── test.mjs                       # test runner: offers to accept changed baselines
 │   └── watch-tests.mjs                # re-runs the content tests on file changes
 ├── src/
@@ -212,8 +231,8 @@ on port 4323 (foreground, no lock file, so a dev server you have running is neit
 seen nor disturbed), writes two fixture articles into `src/drafts/` — one plain, one
 `hidden: true` — and removes them afterwards. The fixture names are gitignored
 (`src/drafts/e2e-*`), so an interrupted run cannot commit them. Both projects run
-locally in `test:all` and on CI in `test:e2e`, so a dependency update that breaks the
-draft handling fails the pull request.
+locally in `test:all` and on CI in a `test` job each, so a dependency update that
+breaks the draft handling fails the pull request.
 
 `tooling` covers the tooling itself rather than the site: the sitemap route diff in
 `scripts/lib/routes.mjs` that lets `test:watch` notice a published draft, the
@@ -254,7 +273,7 @@ that can only ever compare.
 
 Everything below was built for this repository rather than taken from the theme. Each
 line names the test that fails when a dependency update or a careless edit breaks it —
-locally in `test:all`, on CI in the `test` job of every pull request.
+locally in `test:all`, on CI in the `test` and `local-tooling` jobs of every pull request.
 
 | Custom behaviour                                                                 | Guarded by                                          |
 | :------------------------------------------------------------------------------- | :-------------------------------------------------- |
@@ -295,7 +314,7 @@ Every public page is compared against a committed accessibility-tree baseline
   (playwright.config.ts), because Playwright's default `'missing'` would
   silently accept an unreviewed page in a workspace that is thrown away
   afterwards. The update scripts pass the flag explicitly and still work. The
-  content check runs as its own `content` job in `ci.yml`.
+  content check runs as its own job in `ci.yml`, `test (content)`.
 - The same baselines back the navigation flows in `tests/honey.glass.spec.ts`
   (Chromium, Firefox, WebKit), so a content change is reviewed in one place.
 
@@ -374,7 +393,7 @@ committed baseline screenshot (`tests/visual.spec.ts`):
   with it.
 - A page fails when more than 2% of its pixels differ, or when no baseline
   exists yet. A failing dependabot PR therefore means: the update changed how
-  the blog looks — check the `playwright-report` artifact for the diff images.
+  the blog looks — check the `playwright-report-visual` artifact for the diff images.
 - Every HTTP(S) request a screenshot page or its workers make to another origin is
   aborted (Google Tag Manager, the cookie banner from cdn.jsdelivr.net). WebSockets and
   the later hops of a redirect are not seen by that filter; they find no network either,
@@ -426,38 +445,68 @@ them together with the change that caused them. CI compares against the same fil
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on pull requests (`opened`, `synchronize`, `reopened`)
-and on pushes to `main`:
+and on pushes to `main`. Every job that installs runs the supply check of
+[honeyglass/actions](https://github.com/honeyglass/actions/tree/main/supply-check) before
+the install and again after it, see [SECURITY.md](SECURITY.md).
 
-- **content** — builds and verifies the aria baselines read-only, in its own job so a
-  pure content regression is visible without digging through the browser matrix.
-- **test** — builds and runs `pnpm run test:e2e`; uploads `playwright-report/` and
-  `dist/` and comments the failing tests on the pull request.
-- **deploy** — needs both jobs and is skipped for dependabot runs.
+- **format** — `pnpm run format:check`.
+- **build** — builds `dist/` once and uploads it as the artifact `build-artifact`; the
+  jobs below download it by its id.
+- **test** — one job per Playwright project of the site, in parallel, each against that
+  `dist/`: `test (visual)`, `test (content)` and so on. A red job names the project.
+- **local-tooling** — the projects `tooling` and `watcher` in one job; they guard this
+  repository's local tooling rather than the site.
+- **deploy-dry-run** — what `deploy` does up to the Cloudflare token: installs `deploy/`
+  and runs wrangler once, on every run. A pull request that breaks the deploy's install,
+  such as a Dependabot update of `deploy/`, fails here before its merge.
+- **comment** — on a pull request from this repository with failed tests, comments them,
+  see below.
+- **deploy** — on a push to `main` only, once `format`, `build` and every `test` job
+  passed; it does not wait for `local-tooling`. One deploy runs at a time, and only the
+  commit that is still `main`'s head deploys; an older run skips the step.
 
-Both test jobs take their browsers from the Playwright image (`scripts/browser-server.ts`),
-the same as a local run; no browser is installed on the runner. CI never writes a
-baseline (`updateSnapshots` is forced to `'none'` when `CI` is set).
-A changed baseline is accepted locally (`test:content:update`, `test:visual:update`) and
-committed with the change that caused it.
+The Playwright jobs take their browsers from the Playwright image
+(`scripts/browser-server.ts`), the same as a local run; no browser is installed on the
+runner. CI never writes a baseline (`updateSnapshots` is forced to `'none'` when `CI` is
+set). A changed baseline is accepted locally (`test:content:update`,
+`test:visual:update`) and committed with the change that caused it. A failed job uploads
+its `playwright-report-<job>` artifact with the diff images, where `<job>` is the project
+for a `test` job and `local-tooling` for the other.
+
+The comment on a pull request comes in two steps, as the Playwright jobs run the pull
+request's code and may only read. Each failed job lists its failed tests
+(`scripts/list-failed-tests.ts`) and uploads them as the artifact `failed-tests-<job>`.
+The job `comment` then checks each list's shape and posts one comment with the tests, the
+report links and the commands that accept a change
+(`.github/scripts/comment-failed-tests.cjs`, taken from the pull request's base commit). A
+test with a value outside its form shows as "a test whose title the check refused" (or
+its project, file or line).
 
 Dependabot groups all minor and patch npm updates into one weekly pull request
-(`.github/dependabot.yml`, Sundays). It goes through the same suite, so an update that
-changes how the blog renders shows up as a red visual test instead of on production.
+(`.github/dependabot.yml`, Sundays), one for the site and one for `deploy/`. It goes
+through the same suite, so an update that changes how the blog renders shows up as a red
+visual test instead of on production. Once every required check passed,
+`.github/workflows/dependabot-auto-merge.yml` merges it, and the push to `main` deploys;
+see [SECURITY.md](SECURITY.md) for what it merges and what waits for the person.
 
 ## Deployment
 
 The site is deployed to Cloudflare Pages (project `honey-glass`) by the `deploy` job in
-`.github/workflows/ci.yml`. It downloads the `dist/` artifact the `test` job built and
-pushes it with `cloudflare/wrangler-action`:
+`.github/workflows/ci.yml`, on a push to `main` only. It downloads the `dist/` artifact
+the `build` job built and the `test` jobs checked, and pushes it with wrangler:
 
-```yaml
-command: pages deploy dist --project-name=honey-glass
+```sh
+pnpm exec wrangler pages deploy ../dist --project-name=honey-glass --branch=main   # in deploy/
 ```
+
+wrangler comes from `deploy/`, a workspace of its own with its own `pnpm-lock.yaml`, so
+the job installs wrangler's tree and nothing of the site. The two secrets reach only that
+step.
 
 GitHub Actions is the only thing that deploys. Cloudflare's own git integration is
 switched off on purpose: the free plan allows 500 builds per month and every push to a
 connected branch would spend one. With the workflow in charge, a build only happens
-when a pull request is opened, updated or reopened, or when `main` is pushed.
+when `main` is pushed.
 
 ### One-time setup
 
@@ -492,8 +541,8 @@ secret:
 
 ### Build budget
 
-The free plan includes 500 builds per month. With the setup above, only a pull request
-or a push to `main` triggers one. To check what has been consumed, see
+The free plan includes 500 builds per month. With the setup above, only a push to `main`
+triggers one. To check what has been consumed, see
 [How to track consumed builds on Cloudflare Pages](https://community.cloudflare.com/t/how-to-track-of-consumed-builds-on-cloudflare-pages/381331).
 
 The walkthrough this setup follows: <https://www.youtube.com/watch?v=t068JaUiuj4>.
