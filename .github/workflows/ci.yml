@@ -1,4 +1,8 @@
 name: Honey.glass e2e content and visual tests
+
+# pull_request, never pull_request_target. The second one runs in the context of the
+# target repository, with a writable token and the secrets in reach, while checking out
+# the fork's code. That is the Pwn Request pattern.
 on:
   push:
     branches: [main]
@@ -7,126 +11,302 @@ on:
       - opened
       - synchronize
       - reopened
+
+# Read only, for the whole file. A workflow that cannot write cannot be turned into one
+# that pushes, tags or opens a release. A job that needs more names it, and only that.
+permissions:
+  contents: read
+
 jobs:
   # Every file Prettier can format, so a commit made past lean-code's commit tool, such as one
   # from a pull request, cannot bring in a file without the format of .prettierrc.
   format:
     timeout-minutes: 10
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
+      # Pinned to a commit, not to a tag. A tag can be moved to another commit by
+      # anyone who gains write access to the action's repository, and every workflow
+      # that names the tag then runs their code on the next push. That is how
+      # tj-actions/changed-files was compromised in March 2025. A commit id addresses
+      # the content and cannot be moved. The comment is for readers and for
+      # Dependabot, which replaces the id and the comment together.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          # Without this the job's token is left in .git/config and every later step,
+          # including anything a dependency runs, can read and use it.
+          persist-credentials: false
+      # The supply check before the install, so a local link or a pnpm setting outside the
+      # template fails the job before any dependency is fetched. It is pinned to a pushed
+      # commit of honeyglass/actions whose CI was green. The action sets up Node 24 and pnpm
+      # through Corepack, which refuses a pnpm whose sha512 differs from the one in
+      # package.json, and leaves both on for the steps below.
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile
+      # Right after the install, before the steps below run code from node_modules: a link
+      # there that dangles or leads out of the checkout fails the job.
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
+      # Each supply check sets up Node 24 again, so the Node of .nvmrc comes after the last.
+      # No cache: no package store another run saved reaches this job.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          package-manager-cache: false
       - run: pnpm run format:check
 
-  # The aria/content baselines are checked in their own job so a pure content
-  # regression is visible without digging through the browser matrix. This job
-  # never writes baselines - accept a change locally with test:content:update.
-  # The Playwright jobs take their browsers from the Playwright image through
-  # scripts/browser-server.ts, the same as a local run, so none are installed.
-  content:
-    timeout-minutes: 30
+  # The site is built once, here. Every Playwright job tests this dist/, and the deploy
+  # pushes the same one. build:only, not build: `build` writes missing aria baselines,
+  # which must never happen on CI.
+  build:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    # The jobs below download the artifact by this id, not by its name: code in a later job
+    # that replaced the artifact would give it a new id, and the download would fail.
+    outputs:
+      artifact-id: ${{ steps.dist.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build site
-        run: pnpm run build:only
-      - name: Run content snapshot tests
-        # Through the wrapper so a failure names the command that fixes it.
-        run: node scripts/browser-server.ts node scripts/test.mjs --project=content --update-snapshots=none
-      - name: Upload Playwright report on failure
+          package-manager-cache: false
+      - run: pnpm run build:only
+      - id: dist
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ failure() }}
-        with:
-          name: playwright-report-content
-          path: playwright-report/
-          retention-days: 30
-
-  test:
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      # Allow the failure comment on pull requests, also for dependabot runs
-      # (dependabot tokens are read-only unless granted explicitly).
-      pull-requests: write
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Preview your build locally, before deploying
-        # build:only, not build - `build` regenerates missing aria baselines,
-        # which must never happen on CI. The content job verifies them read-only.
-        run: pnpm run build:only
-      - name: Run Playwright tests
-        id: e2e
-        run: pnpm run test:e2e
-      - name: Upload Playwright report (visual diffs) on failure
-        id: report
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ failure() }}
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
-      - name: Comment failed tests on pull request
-        if: ${{ failure() && steps.e2e.conclusion == 'failure' && github.event_name == 'pull_request' }}
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
-        with:
-          script: |
-            const commentFailedTests = require('./.github/scripts/comment-failed-tests.cjs');
-            await commentFailedTests({ github, context });
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
         with:
           name: build-artifact
           path: dist/
           retention-days: 30
-  deploy:
-    if: ${{ github.actor != 'dependabot[bot]' }}
+
+  # One job per Playwright project of the site, in parallel, so the deploy waits for the
+  # slowest project rather than for all of them in a row; the slowest first. A red job names
+  # the project, so a pure content regression shows without digging through the others.
+  # The browsers come from the Playwright image through scripts/browser-server.ts, the same
+  # as a local run, so none are installed. CI never writes a baseline: accept a change
+  # locally with test:content:update or test:visual:update.
+  test:
+    needs: build
+    timeout-minutes: 30
     runs-on: ubuntu-latest
-    name: Deploy honey.glass
-    needs: [test, content]
-    permissions:
-      contents: read
-      deployments: write
+    strategy:
+      # Every project finishes, so a pull request shows all that failed.
+      fail-fast: false
+      matrix:
+        project:
+          - visual
+          - webkit
+          - firefox
+          - chromium
+          - content
+          - drafts-dev
+          - drafts-build
+          - baselines
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - name: Download Build Artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: build-artifact
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
           path: dist
-      - name: Deploy
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+      - name: Run Playwright
+        id: playwright
+        # Through the wrapper so a failure names the command that fixes it.
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: node scripts/browser-server.ts node scripts/test.mjs --project="$PROJECT" --update-snapshots=none
+      - name: Upload Playwright report on failure
+        id: report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=honey-glass
+          name: playwright-report-${{ matrix.project }}
+          path: playwright-report/
+          retention-days: 30
+      # The failed tests for the job `comment`, which posts them; this job may not write.
+      - name: List the failed tests
+        if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
+        env:
+          REPORT_ID: ${{ steps.report.outputs.artifact-id }}
+        run: node scripts/list-failed-tests.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
+        with:
+          name: failed-tests-${{ matrix.project }}
+          path: failed-tests/failed-tests.json
+          retention-days: 1
+
+  # The projects `tooling` and `watcher`, which guard this repository's local tooling, not
+  # the site: the watcher's route diff, the BASE_URL override and the watcher's publish flow.
+  # The deploy does not wait for them; a pull request does. Its artifacts are named after the
+  # job, as those of `test` are named after theirs.
+  local-tooling:
+    needs: build
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      # Playwright starts the preview of dist/ for every run, these projects included.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist
+      - name: Run Playwright
+        id: playwright
+        run: node scripts/browser-server.ts node scripts/test.mjs --project=tooling --project=watcher --update-snapshots=none
+      - name: Upload Playwright report on failure
+        id: report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: playwright-report-local-tooling
+          path: playwright-report/
+          retention-days: 30
+      - name: List the failed tests
+        if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
+        env:
+          REPORT_ID: ${{ steps.report.outputs.artifact-id }}
+        run: node scripts/list-failed-tests.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
+        with:
+          name: failed-tests-local-tooling
+          path: failed-tests/failed-tests.json
+          retention-days: 1
+
+  # Comments the failed tests on the pull request. The Playwright jobs run the pull request's
+  # npm code, so they hold only contents: read and hand the failed tests over as an artifact.
+  # This job runs no npm code: it executes the comment script of the pull request's base
+  # commit, which checks the artifact's shape before a value reaches the comment.
+  #
+  # Only for a pull request from this repository: GitHub gives a fork's run a read-only token
+  # whatever this job asks for, so the comment would fail.
+  comment:
+    needs: [test, local-tooling]
+    if: ${{ failure() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # A comment on a pull request, also for Dependabot's runs, whose token can only read
+      # unless a workflow grants more.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: failed-tests-*
+          path: failed-tests
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const commentFailedTests = require('./.github/scripts/comment-failed-tests.cjs');
+            await commentFailedTests({ github, context });
+
+  # The deploy up to the token, on every run and with no secret: the same install of deploy/,
+  # then wrangler once. A pull request that breaks either, such as a Dependabot update of
+  # deploy/, fails here instead of in the deploy after its merge.
+  deploy-dry-run:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: deploy
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
+      # --help checks no flag, so the help text is searched for the --branch the deploy passes.
+      - run: pnpm exec wrangler --version && pnpm exec wrangler pages deploy --help | grep -- '--branch '
+        working-directory: deploy
+
+  # Only a push to main deploys, once every job that checks the site passed. A Dependabot
+  # update that the merge app merged is such a push. The job holds the Cloudflare token, so
+  # it runs no npm code but wrangler's own tree, installed from deploy/pnpm-lock.yaml, and
+  # the token reaches only the step that deploys.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [format, build, test]
+    # One deploy at a time. A running deploy is never cancelled; a waiting one gives way to a
+    # newer one, and the head check below skips any that is no longer main's head.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    name: Deploy honey.glass
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+      # wrangler's tree alone, and none of its install scripts.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: deploy
+      - uses: honeyglass/actions/supply-check@c3cd39e9e9f4fe47abe45c06b7d9ca20d7058c27
+        with:
+          mode: links
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist
+      # Only main's head deploys. A run of an older commit, one that finished after a newer
+      # push or one re-run later, skips the deploy, so production never goes back to it.
+      # Main's head comes from GitHub's API, read with the job's token; the step sees no secret.
+      - name: Check that this commit is main's head
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          head=$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::main is at $head now, not at $GITHUB_SHA; this run does not deploy"
+          fi
+      # --branch=main, so the deploy goes to production by name: Cloudflare makes a deployment
+      # production when its branch is the project's production branch (main), and wrangler
+      # would otherwise take the branch from git, which a detached checkout does not name.
+      - name: Deploy
+        if: steps.head.outputs.current == 'true'
+        working-directory: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler pages deploy ../dist --project-name=honey-glass --branch=main

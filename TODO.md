@@ -45,7 +45,7 @@ cycle. Built 2026-08-30 (`~/.claude/plugins/astro`); its runs stand in
 
 ## GitHub Actions
 
-- [ ] #10 Split `ci.yml` into separate test and deploy workflow files; today the `content`, `test` and `deploy` jobs live in one file (added 2026-08-25)
+- [ ] #10 Split `ci.yml` into separate test and deploy workflow files; today the `format`, `build`, `test`, `local-tooling`, `deploy-dry-run`, `comment` and `deploy` jobs live in one file (added 2026-08-25)
 
 ## Test runtime as the blog grows
 
@@ -131,8 +131,9 @@ runs on a pull request being opened, synchronized or reopened, and on pushes to
 - https://github.com/orgs/community/discussions/24567#discussioncomment-8068482
 - https://docs.github.com/en/webhooks/webhook-events-and-payloads?actionType=assigned#pull_request
 
-`github.actor` is the user who triggered the run; comparing it against
-`dependabot[bot]` keeps Dependabot out of the deploy job.
+The deploy job runs only on a push to `main`
+(`github.event_name == 'push' && github.ref == 'refs/heads/main'`), so no pull
+request deploys, Dependabot's included; a Dependabot update deploys once it is merged.
 
 ### Cloudflare dashboard
 

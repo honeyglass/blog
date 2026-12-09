@@ -81,8 +81,14 @@ export default defineConfig({
   updateSnapshots: process.env.CI ? 'none' : 'missing',
   /* One worker locally to keep the machine responsive, all cores in CI. */
   workers: process.env.CI ? '100%' : 1,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  /*
+   * Reporter to use. See https://playwright.dev/docs/test-reporters
+   * On CI also a JSON report, from which .github/workflows/ci.yml lists the
+   * failed tests for the comment on the pull request.
+   */
+  reporter: process.env.CI
+    ? [['html'], ['json', { outputFile: 'test-results/report.json' }]]
+    : 'html',
   expect: {
     toHaveScreenshot: {
       /* Tolerate sub-percent rendering noise; alert on real layout changes. */
