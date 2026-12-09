@@ -107,10 +107,6 @@ in `src/drafts/code-is-cheap-engineering-is-not.mdx`). Two steps:
 - [ ] #24 How to deploy to Cloudflare Pages with GitHub Actions (see the notes below) (added 2026-08-25)
 - [ ] #25 How to test a blog autonomously with Playwright aria snapshots (added 2026-08-25)
       `tests/content.spec.ts`, `tests/routes.ts`
-- [ ] #26 Decide how the chart of the agent-loop draft counts the removed specs: today the docs bar still includes them (5,096 lines); either their removal counts as part of the slimming or it gets its own bar; then commit the draft through /git:commit (added 2026-10-02)
-      `src/drafts/second-long-running-task-in-the-agent-loop.mdx`, `public/phase2-slim.png`
-- [ ] #27 Rebuild the screenshot of the throwaway-test review page for the agent-loop draft: English, made-up content with no client project name, path or code, the same look (filter row with categories A to E and api/internals, the tally, one test box with category, reason, context, relation, code in red and the checkbox); then move it to `public/` and reference it in the draft (added 2026-10-02)
-      `src/drafts/review-page-reference.png` (the original, not anonymized: keep it out of `public/` and out of any commit that publishes)
 
 ## Documentation
 

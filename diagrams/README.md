@@ -19,7 +19,6 @@ The width is always 1600. The height per file:
 - `compactor-loop.html`: 900
 - `migration-one-api.html`: 760
 - `phase1-tests.html`: 698
-- `phase2-slim.html`: 698
 - `remote-reachable.html`: 580
 - `run-timeline.html`: 660
 - `show-impact-charge.html`: 900
