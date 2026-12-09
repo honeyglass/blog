@@ -162,6 +162,13 @@ check below from them.
   when it found none.
   The job `deploy-dry-run` does the same install and runs wrangler on every run, with no
   secret, so a pull request that breaks either fails before it merges.
+- **The Cloudflare token reaches one account, and only Pages there.** `CLOUDFLARE_API_TOKEN`
+  is a custom token whose account resources include only the account that holds the
+  Pages project honey-glass, not all accounts, with the permissions
+  `Account | Cloudflare Pages | Edit` and `User | User Details | Read`. A leaked token then
+  reaches no other account, and in that one only Pages. The scope is set in Cloudflare's
+  dashboard, not in a file of this repository; README's Deployment section has the steps,
+  and a new token gets the same scope.
 
 ## The organization
 
