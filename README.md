@@ -268,8 +268,8 @@ already there, such as one an earlier run left behind or one of another worktree
 The two `drafts-*` projects guard the [Writing](#writing) contract from both sides.
 `drafts-build` runs against the preview like everything else and checks, for every
 file currently in `src/drafts/`, that it has no route, no sitemap entry, no card, no
-RSS item and no tag page of its own; with an empty or missing folder it reports those
-checks as skipped instead of passing on nothing. Since no draft is committed, it also
+RSS item and no tag page of its own; with no draft in the folder these checks have
+nothing to run. Since no draft is committed, it also
 builds a copy of the project under `test-results/` with a draft of its own and checks
 that nothing of that draft reaches the copy's build, so the exclusion is proven on CI
 too, where `src/drafts/` does not exist. `drafts-dev` needs a real dev server, because

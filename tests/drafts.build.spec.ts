@@ -20,10 +20,10 @@ import { slugify } from '../src/utils/common-utils';
  * only a draft would justify.
  *
  * The files are read at test time, so the suite covers whatever is in the
- * folder right now. With an empty folder those checks have nothing to prove and
- * say so instead of passing silently. Drafts are never committed, so on CI the
- * folder is always empty; the last test builds a copy of the project with a
- * draft of its own, so the exclusion is proven there too.
+ * folder right now; with no draft there, those checks have nothing to run.
+ * Drafts are never committed, so on CI there is none; the last test builds a
+ * copy of the project with a draft of its own, so the exclusion is proven there
+ * too.
  *
  * The dev half of the contract - drafts *are* listed under `astro dev` - is
  * drafts.dev.spec.ts.
@@ -86,8 +86,6 @@ const publishedTags = new Set(
 const routes = new Set(publicRoutes());
 
 test.describe('drafts stay out of the build', () => {
-  test.skip(drafts.length === 0, 'src/drafts/ is empty - nothing to prove');
-
   for (const draft of drafts) {
     test.describe(`${draft.file}`, () => {
       const route = `/blog/${draft.slug}/`;
