@@ -4,8 +4,9 @@
 // provides the authenticated `github` client and the run `context`. That job holds
 // pull-requests: write, so it runs this file from the pull request's base commit and no npm
 // code. The failed tests come from the Playwright jobs, which ran the pull request's code: each
-// uploads failed-tests.json in an artifact named failed-tests-<job>. That file is text from
-// outside, so its shape is checked before a value reaches the comment:
+// uploads an artifact named failed-tests-<job> that holds failed-tests-<job>/failed-tests.json,
+// and the job `comment` merges them into one folder. That file is text from outside, so its
+// shape is checked before a value reaches the comment:
 // - an unknown key, a value of the wrong type, a file over MAX_BYTES or over MAX_TESTS tests
 //   refuses the file, and with it the comment;
 // - a test whose value has the right type but lies outside its form is posted as a fixed text
@@ -15,7 +16,7 @@
 const { readdirSync, readFileSync, statSync } = process.getBuiltinModule('node:fs');
 const { join } = process.getBuiltinModule('node:path');
 
-// Where download-artifact put the artifacts, one folder each, and the file in each.
+// Where download-artifact merged the artifacts, one folder each, and the file in each.
 const FOLDER = 'failed-tests';
 const FILE = 'failed-tests.json';
 // A Playwright job's artifact; the part after the prefix names its job in the comment.

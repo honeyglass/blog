@@ -145,12 +145,14 @@ jobs:
         if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
         env:
           REPORT_ID: ${{ steps.report.outputs.artifact-id }}
-        run: node scripts/list-failed-tests.ts
+          JOB: ${{ matrix.project }}
+        run: node scripts/list-failed-tests.ts "$JOB"
+      # The folder, not the file, so the artifact holds failed-tests-<job>/failed-tests.json.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
         with:
           name: failed-tests-${{ matrix.project }}
-          path: failed-tests/failed-tests.json
+          path: failed-tests/
           retention-days: 1
 
   # The projects `tooling` and `watcher`, which guard this repository's local tooling, not
@@ -194,12 +196,12 @@ jobs:
         if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
         env:
           REPORT_ID: ${{ steps.report.outputs.artifact-id }}
-        run: node scripts/list-failed-tests.ts
+        run: node scripts/list-failed-tests.ts local-tooling
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() && steps.playwright.conclusion == 'failure' && github.event_name == 'pull_request' }}
         with:
           name: failed-tests-local-tooling
-          path: failed-tests/failed-tests.json
+          path: failed-tests/
           retention-days: 1
 
   # Comments the failed tests on the pull request. The Playwright jobs run the pull request's
@@ -225,10 +227,15 @@ jobs:
           ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: .github/scripts
           persist-credentials: false
+      # Each artifact holds its job's folder, and merge-multiple puts every artifact into
+      # failed-tests/, so each job's file lies in its own folder whether one job failed or
+      # many. Without it, download-artifact puts a single artifact's files straight into the
+      # path and the folder that names the job is missing.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: failed-tests-*
           path: failed-tests
+          merge-multiple: true
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
