@@ -221,6 +221,12 @@ committed: `.gitignore` names the whole `src/drafts/` folder, so a draft stays o
 machine, out of the repository and off the site. A fresh clone has no `src/drafts/`;
 create it for your first draft.
 
+A drawn image of a draft and its HTML source sit next to the draft in `src/drafts/`, and
+the draft references the image as `./<name>.png`, so neither is committed or deployed
+before the article. Publishing the article moves them to `public/<name>.png` and
+`diagrams/<name>.html`, and the reference becomes `/<name>.png`; `diagrams/README.md`
+has the render command for both places.
+
 How it works: `src/content.config.ts` gives the collection two glob sources when
 `import.meta.env.DEV` is true and one otherwise; `getPublishedPosts()` in
 `src/utils/data-utils.ts`, which every listing and route reads from, then drops
