@@ -6,7 +6,6 @@ import FormattedDate from '../../components/FormattedDate.astro';
 import PostPreview from '../../components/PostPreview.astro';
 import { getPublishedPosts } from '../../utils/data-utils';
 import { slugify } from '../../utils/common-utils';
-import BlogComments from '../../components/BlogComments.astro';
 import ImageLightbox from '../../components/ImageLightbox.astro';
 import Note from '../../components/Note.astro';
 
@@ -89,7 +88,6 @@ const { Content, remarkPluginFrontmatter } = await render(post);
       </Button>
     </div>
   </article>
-  <BlogComments />
   {(prevPost || nextPost) && (
     <div class="my-16 sm:my-24">
       <h2 class="mb-12 text-xl font-serif italic sm:mb-16 sm:text-2xl">Read Next</h2>

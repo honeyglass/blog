@@ -14,7 +14,7 @@ module.exports = async ({ github, context }) => {
       '',
       `If a page looks different now, the diff images (expected / actual / diff) are in the [playwright-report artifact](${reportUrl}).`,
       '',
-      'If the visual change is intended, refresh the baselines with the **Update visual baselines** workflow and merge the pull request it opens.',
+      'If the change is intended, accept it on this branch with `pnpm run test:visual:update` (screenshots) or `pnpm run test:content:update` (aria trees), review the changed baselines and push them.',
       '',
       `Full run: ${runUrl}`,
     ].join('\n'),

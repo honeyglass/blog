@@ -6,8 +6,7 @@
  * The offer is deliberately not a blind "press y to make it green": Playwright
  * has printed the failing tests right above it, and it only appears on an
  * interactive terminal. In a pipe or on CI it degrades to a hint, so nothing
- * can ever silently rewrite a baseline nobody looked at - on CI it names the
- * workflow instead, since the -linux half cannot be regenerated locally.
+ * can ever silently rewrite a baseline nobody looked at.
  *
  * Only the two snapshot-backed projects are offered. A failing flow test or
  * parity guard is a real assertion; "updating" it would make no sense.
@@ -38,14 +37,11 @@ const SUITES = [
     project: 'visual',
     label: 'screenshot baseline',
     command: ['run', 'test:visual:update'],
-    /* CI reads the -linux half, which only the workflow can regenerate. */
-    ciHint: 'Run the "Update visual baselines" workflow (Actions tab) on this branch.',
   },
   {
     project: 'content',
     label: 'aria baseline',
     command: ['run', 'test:content:update'],
-    ciHint: 'Run the "Update content baselines" workflow (Actions tab) on this branch.',
   },
 ];
 
@@ -86,14 +82,11 @@ for (const suite of affected) {
   console.log(
     `\n${yellow('▸')} ${bold(`${suite.failing} ${suite.label}${plural} did not match.`)}`,
   );
-  if (process.env.CI) console.log(dim(`  ${suite.ciHint}`));
 }
 console.log(dim('\n  Review the diffs above - only accept them if the change is intended.'));
 
 const commands = affected.map(suite => `pnpm ${suite.command.join(' ')}`);
-if (!process.env.CI) {
-  console.log(dim(`  Accept with: ${commands.join(' && ')}`));
-}
+console.log(dim(`  Accept with: ${commands.join(' && ')}`));
 
 if (!interactive) process.exit(code);
 

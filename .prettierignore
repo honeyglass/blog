@@ -1,6 +1,5 @@
 # written by their tools on every update
 pnpm-lock.yaml
-*.har
 
 # Markdown later: Prettier turns *x* into _x_ and adds escapes, which changes what an agent reads
 *.md

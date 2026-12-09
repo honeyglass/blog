@@ -19,6 +19,47 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const baseURL = process.env.BASE_URL ?? 'http://localhost:4321/';
 
+/* tests/drafts.dev.spec.ts starts its own `astro dev` here. */
+const devURL = 'http://localhost:4323/';
+
+/*
+ * Playwright's own connect variables, PW_TEST_CONNECT_* (read by
+ * connectOptionsFromEnv in playwright/lib/index.js), take precedence over the
+ * connect options below and would replace their exposeNetwork allow-list.
+ * scripts/browser-server.ts passes WS_ENDPOINT instead and removes them from
+ * the command's environment; any other run that carries one is refused.
+ */
+const connectVariables = Object.keys(process.env).filter(name =>
+  name.startsWith('PW_TEST_CONNECT_'),
+);
+if (connectVariables.length > 0) {
+  throw new Error(
+    `${connectVariables.join(', ')} would replace the connect options of playwright.config.ts. Unset it, or run through scripts/browser-server.ts.`,
+  );
+}
+
+/*
+ * scripts/browser-server.ts runs the browsers in the Playwright image and
+ * passes the server's endpoint in WS_ENDPOINT; without it they run on this
+ * machine. The container has no network, so `exposeNetwork` is the one way out:
+ * it decides which host:port of this machine's loopback a browser reaches
+ * through the server's tunnel, the one server its project tests, named by that
+ * server's URL. Any other connection fails (SECURITY.md).
+ */
+function connectOptions(url: string) {
+  const wsEndpoint = process.env.WS_ENDPOINT;
+  if (!wsEndpoint) return undefined;
+  const { hostname, port, protocol } = new URL(url);
+  /*
+   * exposeNetwork reads `*`, `,` and a leading dot as patterns, and a host
+   * without a port as every port: a plain host name and an exact port only.
+   */
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(hostname)) {
+    throw new Error(`${url}: the browsers in the image reach a plain host name only.`);
+  }
+  return { wsEndpoint, exposeNetwork: `${hostname}:${port || (protocol === 'https:' ? 443 : 80)}` };
+}
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -34,8 +75,8 @@ export default defineConfig({
    * Playwright defaults to 'missing', which silently writes a baseline for
    * any snapshot that has none - on CI that would hide a page nobody ever
    * reviewed behind a workspace that is thrown away afterwards. CI must only
-   * ever compare. The update-*-baselines workflows pass --update-snapshots
-   * explicitly, and the CLI flag wins over this.
+   * ever compare. The update scripts (test:visual:update, test:content:update)
+   * pass --update-snapshots explicitly, and the CLI flag wins over this.
    */
   updateSnapshots: process.env.CI ? 'none' : 'missing',
   /* One worker locally to keep the machine responsive, all cores in CI. */
@@ -46,6 +87,14 @@ export default defineConfig({
     toHaveScreenshot: {
       /* Tolerate sub-percent rendering noise; alert on real layout changes. */
       maxDiffPixelRatio: 0.02,
+      /*
+       * Playwright's default names a baseline after the platform the test
+       * runner runs on. The screenshots are always made by the browser in the
+       * Playwright image (scripts/browser-server.ts), a linux, also when the
+       * runner is this Mac; so the name says linux, whatever the runner is.
+       */
+      pathTemplate:
+        '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}{-projectName}-linux{ext}',
     },
     toMatchAriaSnapshot: {
       /*
@@ -61,6 +110,7 @@ export default defineConfig({
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL,
+    connectOptions: connectOptions(baseURL),
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -156,7 +206,11 @@ export default defineConfig({
     },
     {
       name: 'drafts-dev',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: devURL,
+        connectOptions: connectOptions(devURL),
+      },
       testMatch: '**/drafts.dev.spec.ts',
       fullyParallel: false,
       /* First request against a cold dev server compiles the page. */

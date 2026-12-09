@@ -13,6 +13,10 @@ Deployed to Cloudflare Pages from GitHub Actions.
 - **pnpm 11** — pinned in `package.json` (`"packageManager": "pnpm@11.21.0"`). Any pnpm
   11 works; `corepack enable` is only the most convenient way to get exactly the pinned
   version, since a package manager installed separately can drift away from it.
+- **Docker** — the screenshots are made in the official Playwright image, see
+  [Visual regression tests](#visual-regression-tests). On a Mac through
+  [colima](https://github.com/abiosoft/colima); the test scripts start it when no Docker
+  daemon answers.
 
 ## Quickstart
 
@@ -62,9 +66,10 @@ All commands run from the root of the project.
 | `pnpm run test:all`            | Build, then the whole suite through `scripts/test.mjs`            |
 | `pnpm run test:e2e`            | Build, then flows + visual + parity guard (what CI's `test` runs) |
 | `pnpm run test:content`        | Aria baselines only, read-only — never writes a baseline          |
+| `pnpm run test:visual`         | Screenshot baselines only, read-only, in the Playwright image     |
 | `pnpm run test:watch`          | Re-run the content tests on every change in `src/` or `tests/`    |
 | `pnpm run test:content:update` | Accept changed aria baselines                                     |
-| `pnpm run test:visual:update`  | Accept changed screenshot baselines (macOS half only)             |
+| `pnpm run test:visual:update`  | Accept changed screenshot baselines, in the Playwright image      |
 
 **Maintenance**
 
@@ -82,9 +87,10 @@ There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
 ```text
 ├── .github/
 │   ├── scripts/                       # comment-failed-tests.cjs — posts failing tests on a PR
-│   └── workflows/                     # ci.yml + the two update-*-baselines workflows
+│   └── workflows/                     # ci.yml
 ├── public/                            # static assets, copied into dist/ unchanged
 ├── scripts/
+│   ├── browser-server.ts              # runs a command with the browsers of the Playwright image
 │   ├── lib/routes.mjs                 # sitemap route diff used by the watcher, unit-tested
 │   ├── test.mjs                       # test runner: offers to accept changed baselines
 │   └── watch-tests.mjs                # re-runs the content tests on file changes
@@ -102,8 +108,8 @@ There is no `lint` script; lint the whole tree with `pnpm exec eslint .`.
 │   └── utils/
 ├── tests/
 │   ├── expect-contents/               # committed aria baselines, <route>.aria.yml
-│   ├── fixtures/                      # google-fonts.har (webfonts replayed offline), watcher/ (article + image)
-│   ├── visual.spec.ts-snapshots/      # committed screenshots, per platform
+│   ├── fixtures/                      # watcher/ (article + image)
+│   ├── visual.spec.ts-snapshots/      # committed screenshots, made in the Playwright image
 │   ├── routes.ts                      # route discovery from dist/sitemap-*.xml
 │   └── *.spec.ts                      # content, visual, baseline-parity, drafts.build, drafts.dev, tooling, watcher, honey.glass (flows)
 ├── astro.config.mjs
@@ -181,15 +187,16 @@ be touched. That also means **a build has to exist and be current** — `test:al
 
 `pnpm run test:all` is the entry point. It builds and then runs every project through
 `scripts/test.mjs`, which offers to accept changed baselines after a failed run — on an
-interactive terminal only; in a pipe or on CI it degrades to a hint naming the workflow
-that can do it.
+interactive terminal only; in a pipe or on CI it degrades to a hint naming the command
+that does it. `test:all` and `test:e2e` run through `scripts/browser-server.ts`, so every
+browser there comes from the Playwright image, as on CI.
 
 | Playwright project              | What it checks                                           | Baselines                         |
 | :------------------------------ | :------------------------------------------------------- | :-------------------------------- |
 | `content`                       | accessibility tree of every route                        | `tests/expect-contents/`          |
 | `visual`                        | screenshot of every route, light and dark                | `tests/visual.spec.ts-snapshots/` |
 | `chromium`, `firefox`, `webkit` | navigation flows, reusing the aria baselines             | `tests/expect-contents/`          |
-| `baselines`                     | baselines complete, darwin/linux in step, none orphaned  | —                                 |
+| `baselines`                     | baselines complete, none orphaned                        | —                                 |
 | `drafts-build`                  | nothing from `src/drafts/` reached `dist/`               | —                                 |
 | `drafts-dev`                    | drafts are listed under `astro dev`, `hidden` works      | —                                 |
 | `tooling`                       | the watcher's route diff and the `BASE_URL` override     | —                                 |
@@ -209,9 +216,10 @@ locally in `test:all` and on CI in `test:e2e`, so a dependency update that break
 draft handling fails the pull request.
 
 `tooling` covers the tooling itself rather than the site: the sitemap route diff in
-`scripts/lib/routes.mjs` that lets `test:watch` notice a published draft, and the
+`scripts/lib/routes.mjs` that lets `test:watch` notice a published draft, the
 `BASE_URL` override in `playwright.config.ts` that the watcher relies on to write
-screenshot baselines from a preview on another port. No browser, no server.
+screenshot baselines from a preview on another port, and which port of this machine's
+loopback the browsers in the Playwright image reach. No browser, no server.
 
 `watcher` is the slow one (~1.5 min) and the only suite that exercises `test:watch`
 itself: it copies the project into `test-results/`, starts the watcher there, moves a
@@ -225,13 +233,18 @@ real `dist/`, baselines and your own watcher (port 4322) are never touched.
 Ad-hoc Playwright runs, once `dist/` is current:
 
 ```sh
-pnpm exec playwright test --project=visual          # a single project
-pnpm exec playwright test tests/visual.spec.ts      # a single file
+pnpm exec playwright test --project=content         # a single project
+pnpm exec playwright test tests/content.spec.ts     # a single file
 pnpm exec playwright test --ui                      # interactive UI mode
 pnpm exec playwright test --debug                   # step through a run
 pnpm exec playwright show-report                    # the last HTML report
 pnpm exec playwright codegen http://localhost:4321  # record a new test
 ```
+
+The visual project refuses a browser that does not run on Linux, such as the one on a
+Mac: use `pnpm run test:visual`, or put `node scripts/browser-server.ts` in front of a
+command above. Any `PW_TEST_CONNECT_*` variable makes `playwright.config.ts` refuse to
+load, since Playwright would take it over the config's connect options.
 
 Locally `updateSnapshots` defaults to `'missing'`, so an ad-hoc `--project=content`
 run writes baselines that do not exist yet. Use `pnpm run test:content` for a check
@@ -254,13 +267,14 @@ locally in `test:all`, on CI in the `test` job of every pull request.
 | Footer, hero and contact link Twitter and GitHub only                            | `content.spec.ts` (aria), `visual.spec.ts`          |
 | The imprint carries the source and GPL-3.0 notice                                | `content.spec.ts` (aria), `visual.spec.ts`          |
 | Every route in the sitemap has an aria and a screenshot baseline                 | `content.spec.ts`, `visual.spec.ts` via `routes.ts` |
-| darwin and linux screenshot halves are updated together                          | `baseline-parity.spec.ts`                           |
 | A baseline whose route is gone (article moved back to `src/drafts/`) is reported | `baseline-parity.spec.ts`                           |
 | `test:watch` notices new routes after a build (a published draft)                | `tooling.spec.ts` → `scripts/lib/routes.mjs`        |
 | `BASE_URL` points the tests at another port (the watcher's preview)              | `tooling.spec.ts` → `playwright.config.ts`          |
+| The browsers in the image reach this machine's loopback on the tested port only  | `tooling.spec.ts` → `playwright.config.ts`          |
 | `test:watch` asks on publish and writes both baselines on `y`                    | `watcher.spec.ts`                                   |
 | `test:watch` prints the commands instead when there is no terminal               | `watcher.spec.ts`                                   |
-| giscus and Google Fonts never make a run red                                     | `stub-third-party.ts`, `fixtures/google-fonts.har`  |
+| A screenshot page's HTTP(S) requests to other origins are aborted                | `visual.spec.ts`                                    |
+| The browsers in the image have no network: no internet, no Docker host           | `visual.spec.ts`                                    |
 
 ### Content (aria) regression tests
 
@@ -280,14 +294,10 @@ Every public page is compared against a committed accessibility-tree baseline
 - CI never writes a baseline: `updateSnapshots` is forced to `'none'` there
   (playwright.config.ts), because Playwright's default `'missing'` would
   silently accept an unreviewed page in a workspace that is thrown away
-  afterwards. The `update-*-baselines` workflows pass the flag explicitly and
-  still work. The content check runs as its own `content` job in `ci.yml`.
+  afterwards. The update scripts pass the flag explicitly and still work. The
+  content check runs as its own `content` job in `ci.yml`.
 - The same baselines back the navigation flows in `tests/honey.glass.spec.ts`
   (Chromium, Firefox, WebKit), so a content change is reviewed in one place.
-
-- giscus is blocked during these tests (`tests/stub-third-party.ts`). Its
-  comment `<iframe>` is injected from `giscus.app`, so without the block a slow
-  or unreachable third party would turn the suite red.
 
 **Watch mode while writing** — re-runs the content tests on every change to
 `src/` or `tests/`, in a second terminal next to the dev server:
@@ -318,7 +328,8 @@ that is the one case where it offers to write both:
 ```
 
 Answering `y` starts `astro preview` on port 4322 and points Playwright at it via
-`BASE_URL`. Screenshots must not be taken against the dev server: it renders the Astro
+`BASE_URL`; the screenshots are written by `pnpm run test:visual:update`, in the
+Playwright image. Screenshots must not be taken against the dev server: it renders the Astro
 dev toolbar and unminified markup, and such a baseline would fail the very next
 ordinary run. Everything else stays on the fast content-only loop — a full visual run
 costs ~30s and would make the watcher useless while editing.
@@ -345,8 +356,8 @@ trees drifted:
 ```
 
 The question only appears on an interactive terminal. In a pipe or on CI it
-degrades to a hint naming the matching **"Update … baselines"** workflow, so a
-script can never rewrite a baseline nobody reviewed. Failing flow tests or a
+degrades to the `Accept with:` hint, so a script can never rewrite a baseline
+nobody reviewed. Failing flow tests or a
 failing parity guard are never offered - those are real assertions.
 
 ### Visual regression tests
@@ -356,97 +367,61 @@ committed baseline screenshot (`tests/visual.spec.ts`):
 
 - The routes are read from the sitemap in `dist/`, so new pages are covered
   automatically. Both light and dark mode are tested (Chromium only).
-- Baselines live in `tests/visual.spec.ts-snapshots/`, separated per platform
-  (`-darwin` for local runs, `-linux` for CI).
+- The screenshots are made by the browser in the official Playwright image
+  (`mcr.microsoft.com/playwright:v<version>-resolute`), locally and on CI alike, so
+  there is one set of baselines: `tests/visual.spec.ts-snapshots/*-linux.png`. The tag
+  follows `@playwright/test` in `pnpm-lock.yaml`, so a Playwright update moves the image
+  with it.
 - A page fails when more than 2% of its pixels differ, or when no baseline
   exists yet. A failing dependabot PR therefore means: the update changed how
   the blog looks — check the `playwright-report` artifact for the diff images.
-- Webfonts are replayed offline from `tests/fixtures/google-fonts.har`, so the
-  tests never depend on the Google Fonts CDN.
+- Every HTTP(S) request a screenshot page or its workers make to another origin is
+  aborted (Google Tag Manager, the cookie banner from cdn.jsdelivr.net). WebSockets and
+  the later hops of a redirect are not seen by that filter; they find no network either,
+  since the browser's container has none.
+  The webfonts Inter and Newsreader come from the Fontsource packages and are served by
+  the site itself.
+- The visual project refuses a browser that does not report Linux in
+  `navigator.platform`, so a browser on a Mac never writes a baseline. A Linux browser
+  outside the image is not told apart; see `SECURITY.md`.
 
-Baselines are stored **per platform** (`snapshotSuffix` defaults to
-`process.platform`): `-darwin` is only ever read on macOS, `-linux` only ever on
-CI. Updating one half therefore does not fix the other, and a green local run
-says nothing about CI. `tests/baseline-parity.spec.ts` guards exactly that and
-fails locally when the two halves drift apart - once because a route has no
-linux baseline at all, once because darwin baselines changed while no linux
-baseline did.
+How the image is used: `scripts/browser-server.ts` starts a container of it that runs
+`playwright run-server` (the playwright-core from `node_modules`, copied in, so nothing
+is fetched from npm) and runs the given command with the server's endpoint in
+`WS_ENDPOINT`. The container has no network (`--network=none`): no interface but
+loopback, so no way to the internet, to the Docker host or to its gateway. The server
+listens on the container's loopback; the script listens on a free port of this
+machine's loopback and carries each connection in through `docker exec`. The container
+lives as long as the script: it ends, and is removed, when the script ends, also when
+the script is killed. The tests, the build and the preview stay on this machine.
+`playwright.config.ts` connects the browsers to the server; `exposeNetwork` decides which
+host:port of this machine's loopback they reach through the server's tunnel, the server
+a project tests, and it is the browsers' only way out. When no Docker daemon answers,
+the script runs `colima start` first.
 
-#### Updating the baselines, step by step
+#### Updating the baselines
 
 **When:** after any change that alters how a page looks or what it contains —
 a new or edited article, a design tweak, a footer link, a dependency update
-that shifts the rendering. You notice it when the visual project fails locally
+that shifts the rendering. You notice it when the visual project fails
 with a diff that shows exactly the change you made. A failure you did **not**
 expect is a regression; fix the code instead of the baseline.
-
-**Why two steps:** the screenshots are stored per platform. Your machine
-writes and reads only `*-darwin.png`, CI only `*-linux.png`. Fonts, anti-aliasing
-and scrollbars differ between the two, so one half cannot stand in for the
-other. Nothing on your Mac can produce the linux half; only a linux runner
-can, which is what the workflow below is for.
-
-**Step 1 — the macOS half, on your machine:**
 
 ```sh
 pnpm run build:only
 pnpm run test:visual:update   # or answer y to the prompt after a failed run
 ```
 
-Review the changed PNGs (`git diff --stat tests/visual.spec.ts-snapshots/`),
-commit them together with the change that caused them, and push. Before the
-commit the parity guard is red ("darwin baselines changed while no linux
-baseline did"); it reads `git status`, so it turns green with the commit. The
-linux files are still the old ones at this point — the guard only makes the
-gap visible while it is uncommitted, it cannot close it.
-
-**Step 2 — the linux half, on CI.** The `test` job of your push goes red on the
-same routes; that is expected and is the cue for this step. Run the
-**"Update visual baselines"** workflow on `main`:
-
-```sh
-gh workflow run update-visual-baselines.yml --ref main
-```
-
-or in the browser: repository → **Actions** → left sidebar → **Update visual
-baselines** → **Run workflow** → keep `main` → **Run workflow**. The workflow
-builds the site on a linux runner, runs the visual project with
-`--update-snapshots`, and opens a pull request `chore/update-visual-baselines`
-that contains only the changed `*-linux.png`. It never touches darwin files and
-never writes into `main` directly, so the new screenshots are reviewed like any
-other change. The GitHub App `honeyglass-baseline-update` opens the pull request,
-so CI starts on it as on any other pull request.
-
-**Step 3 — review and merge.** Open the pull request, look at the changed
-screenshots (GitHub renders a before/after slider for PNGs), and merge when they
-show the change you intended and nothing else. Then locally:
-
-```sh
-git pull
-```
-
-Now both halves describe the same site, the `test` job on `main` is green, and
-`pnpm run test:all` passes locally too.
+Review the changed PNGs (`git diff --stat tests/visual.spec.ts-snapshots/`) and commit
+them together with the change that caused them. CI compares against the same files.
 
 **What can go wrong:**
 
-- The workflow opens no pull request: nothing changed on linux, so the darwin
-  update was cosmetic noise below the 2% threshold. Nothing to do.
-- The pull request shows more routes than you changed: something shifted
-  globally (fonts, a shared component, an updated browser). Check whether that
-  was intended before merging.
-- You forget step 2: the parity guard stays green locally, but every push to
-  `main` fails the `test` job until the linux half catches up.
-
-**Refresh the font fixture after changing the font setup** (new family or
-weights in `BaseHead.astro`):
-
-```sh
-UPDATE_FONTS_HAR=1 pnpm exec playwright test --project=visual --workers=1
-```
-
-Then update the baselines as described above, since new fonts change how the
-pages render.
+- More routes changed than you touched: something shifted globally (fonts, a shared
+  component, an updated browser). Check whether that was intended before committing.
+- The first run after a Playwright update pulls the new image, a few GB once per
+  version.
+- No Docker daemon and `colima start` fails: the script stops with colima's message.
 
 ## Continuous integration
 
@@ -459,10 +434,11 @@ and on pushes to `main`:
   `dist/` and comments the failing tests on the pull request.
 - **deploy** — needs both jobs and is skipped for dependabot runs.
 
-CI never writes a baseline (`updateSnapshots` is forced to `'none'` when `CI` is set).
-Two manual workflows exist for that, both `workflow_dispatch` on a branch:
-**Update content baselines** and **Update visual baselines** (Actions tab). They
-regenerate the linux half and open a pull request with the result.
+Both test jobs take their browsers from the Playwright image (`scripts/browser-server.ts`),
+the same as a local run; no browser is installed on the runner. CI never writes a
+baseline (`updateSnapshots` is forced to `'none'` when `CI` is set).
+A changed baseline is accepted locally (`test:content:update`, `test:visual:update`) and
+committed with the change that caused it.
 
 Dependabot groups all minor and patch npm updates into one weekly pull request
 (`.github/dependabot.yml`, Sundays). It goes through the same suite, so an update that
@@ -513,16 +489,6 @@ secret:
 | :---------------------- | :----------------------------- |
 | `CLOUDFLARE_API_TOKEN`  | the custom token created above |
 | `CLOUDFLARE_ACCOUNT_ID` | the account ID copied above    |
-
-The two baseline update workflows read two organization secrets, shared with this
-repository only. Their `pull-request` job creates the token of the GitHub App
-`honeyglass-baseline-update` from them. Set each with
-`gh secret set <name> --org honeyglass --visibility selected --repos blog`:
-
-| Secret                        | Value                      |
-| :---------------------------- | :------------------------- |
-| `BASELINE_UPDATE_CLIENT_ID`   | the client ID of the app   |
-| `BASELINE_UPDATE_PRIVATE_KEY` | the private key of the app |
 
 ### Build budget
 

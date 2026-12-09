@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { postsLinkedFrom } from './routes';
-import { blockThirdParty } from './stub-third-party';
 
 /**
  * Navigation flows: title, URL and rendered content after each click.
@@ -19,7 +18,6 @@ const startpagePosts = postsLinkedFrom('/');
 const archivePosts = postsLinkedFrom('/blog/');
 
 test.beforeEach('Open start URL', async ({ page }) => {
-  await blockThirdParty(page);
   await page.goto('/');
 });
 

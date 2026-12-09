@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { publicRoutes, routeName } from './routes';
-import { blockThirdParty } from './stub-third-party';
 
 /**
  * Content regression tests: the accessibility tree of every public route is
@@ -16,13 +15,10 @@ import { blockThirdParty } from './stub-third-party';
  *
  * Regenerate after an intentional content change:
  *   pnpm run test:content:update
- * On CI the "Update content baselines" workflow opens a pull request with the
- * refreshed files.
  */
 
 for (const path of publicRoutes()) {
   test(`content: ${path}`, async ({ page }) => {
-    await blockThirdParty(page);
     await page.goto(path);
     await expect(page.locator('body')).toMatchAriaSnapshot({
       name: `${routeName(path)}.aria.yml`,

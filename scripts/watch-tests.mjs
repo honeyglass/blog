@@ -146,11 +146,8 @@ async function acceptBaselines() {
     env,
   );
   if (code === 0) {
-    code = await run(
-      'npx',
-      ['playwright', 'test', '--project=visual', '--update-snapshots=changed', '--reporter=list'],
-      env,
-    );
+    /* The screenshots are made in the Playwright image; the script starts it. */
+    code = await run('pnpm', ['run', 'test:visual:update', '--reporter=list'], env);
   }
   await preview.stop();
   console.log(

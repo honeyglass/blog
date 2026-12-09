@@ -18,7 +18,8 @@ import { newRoutes, routesFromSitemap } from '../scripts/lib/routes.mjs';
  *    Playwright at a preview on another port while it writes screenshot
  *    baselines. If the config stopped honouring it, those baselines would be
  *    taken from the dev server (toolbar, unminified markup) and fail the very
- *    next ordinary run.
+ *    next ordinary run. And what the browsers in the Playwright image may
+ *    reach on this machine (`exposeNetwork`): the tested servers, nothing else.
  */
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -87,19 +88,28 @@ test.describe('playwright.config.ts', () => {
    * loaded it once with the default URL, and ESM modules are not re-evaluated.
    * Node 24 strips the TypeScript types itself.
    */
-  function configWith(env: NodeJS.ProcessEnv): { baseURL: string; webServerUrl: string } {
+  type Connect = { wsEndpoint: string; exposeNetwork: string };
+  function configWith(env: NodeJS.ProcessEnv): {
+    baseURL: string;
+    webServerUrl: string;
+    connect?: Connect;
+    devConnect?: Connect;
+  } {
     const script =
       "import config from './playwright.config.ts';" +
-      'console.log(JSON.stringify({ baseURL: config.use?.baseURL, webServerUrl: config.webServer?.url }));';
+      "const dev = config.projects?.find(p => p.name === 'drafts-dev');" +
+      'console.log(JSON.stringify({ baseURL: config.use?.baseURL, webServerUrl: config.webServer?.url,' +
+      ' connect: config.use?.connectOptions, devConnect: dev?.use?.connectOptions }));';
     const stdout = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
       cwd: repoRoot,
-      env: { ...process.env, BASE_URL: undefined, ...env },
+      env: { ...process.env, BASE_URL: undefined, WS_ENDPOINT: undefined, ...env },
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     return JSON.parse(stdout.trim().split('\n').pop()!);
   }
 
+  // No connect options: without WS_ENDPOINT the browsers run on this machine.
   test('defaults to the preview port', () => {
     expect(configWith({})).toEqual({
       baseURL: 'http://localhost:4321/',
@@ -112,5 +122,40 @@ test.describe('playwright.config.ts', () => {
       baseURL: 'http://localhost:4322/',
       webServerUrl: 'http://localhost:4322/',
     });
+  });
+
+  test('the browsers in the image reach the tested servers by their exact port', () => {
+    const wsEndpoint = 'ws://127.0.0.1:32768/';
+    const { connect, devConnect } = configWith({ WS_ENDPOINT: wsEndpoint });
+    expect(connect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:4321' });
+    expect(devConnect).toEqual({ wsEndpoint, exposeNetwork: 'localhost:4323' });
+
+    const watcher = configWith({ WS_ENDPOINT: wsEndpoint, BASE_URL: 'http://localhost:4324/' });
+    expect(watcher.connect?.exposeNetwork).toBe('localhost:4324');
+    // Without a port exposeNetwork would match every port of the host.
+    const noPort = configWith({ WS_ENDPOINT: wsEndpoint, BASE_URL: 'http://localhost/' });
+    expect(noPort.connect?.exposeNetwork).toBe('localhost:80');
+  });
+
+  test('refuses a BASE_URL host that exposeNetwork would read as a pattern', () => {
+    for (const url of ['http://*:4321/', 'http://a,localhost:4321/', 'http://.localhost:4321/']) {
+      expect(
+        () => configWith({ WS_ENDPOINT: 'ws://127.0.0.1:32768/', BASE_URL: url }),
+        url,
+      ).toThrow(/plain host name only/);
+    }
+  });
+
+  // Playwright takes these over the config, and with them its exposeNetwork allow-list.
+  test("refuses Playwright's own connect variables", () => {
+    const variables = {
+      PW_TEST_CONNECT_WS_ENDPOINT: 'ws://127.0.0.1:32768/',
+      PW_TEST_CONNECT_EXPOSE_NETWORK: '*',
+    };
+    for (const [name, value] of Object.entries(variables)) {
+      expect(() => configWith({ [name]: value }), name).toThrow(
+        /would replace the connect options/,
+      );
+    }
   });
 });
