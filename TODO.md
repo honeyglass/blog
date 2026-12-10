@@ -1,7 +1,7 @@
 # TODO
 
 Open work, ideas and operational notes of honey.glass that do not belong in the README.
-<!-- last item number: 29 -->
+<!-- last item number: 30 -->
 
 Items were moved here from the README's former `### Todo` section; the status of each was
 checked against the repository on 2026-08-25.
@@ -9,6 +9,11 @@ checked against the repository on 2026-08-25.
 ## Next
 
 <!-- empty: say "do this next" and the item lands here -->
+
+## Screenshot tests
+
+- [ ] #30 Make and compare the screenshots in CI only, so the Mac runs no screenshot test, no Docker and no colima, while the content tests stay local on the Mac's browsers: the person decides D1 to D8 and the new names of the plan, then its packages 1 to 5 are built (the person, 2026-12-10: "Wieso auf meiner Mac-Maschine unnötig Ressourcen verschwenden, wenn der Linux-Part von der CI übernommen werden kann") (added 2026-12-10)
+      Plan: 'plannings/screenshots-in-ci/plan.md'
 
 ## Comments
 
