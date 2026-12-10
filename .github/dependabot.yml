@@ -2,10 +2,10 @@
 # Dependabot replaces the id and the version comment together, so a pull request shows
 # which release the new id belongs to.
 #
-# A release has to be three days old before Dependabot proposes it, the same three days
-# that minimumReleaseAge in pnpm-workspace.yaml gives pnpm. Most compromised releases are
-# found and pulled within hours; the three days are the margin around that. The npm entry
-# also covers pnpm-lock.yaml.
+# A release has to be three days old before Dependabot proposes it in a version update,
+# the same three days that minimumReleaseAge in pnpm-workspace.yaml gives pnpm. Most
+# compromised releases are found and pulled within hours; the three days are the margin
+# around that. The npm entry also covers pnpm-lock.yaml.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -18,6 +18,16 @@ updates:
       timezone: Europe/Berlin
     cooldown:
       default-days: 3
+    # Version updates propose no major version: only minor and patch versions merge, and the
+    # person raises a major version by hand when it is needed.
+    # Dependabot alerts and security updates, two settings the person turns on for each
+    # repository on GitHub, skip this ignore, the schedule and the cooldown: a known
+    # vulnerability in an npm package of pnpm-lock.yaml gets a pull request at once when a
+    # fixed version exists. An action pinned by commit id gets no alert.
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - 'version-update:semver-major'
     groups:
       all-actions:
         patterns:
@@ -36,10 +46,9 @@ updates:
       timezone: Europe/Berlin
     cooldown:
       default-days: 3
-    # The Node types follow the Node version blog runs on (.nvmrc), not the newest Node;
-    # types of a newer major would allow calls that Node 24 does not have.
+    # No major version here either, for the reason given at the first entry.
     ignore:
-      - dependency-name: '@types/node'
+      - dependency-name: '*'
         update-types:
           - 'version-update:semver-major'
     groups:
@@ -59,6 +68,11 @@ updates:
       timezone: Europe/Berlin
     cooldown:
       default-days: 3
+    # No major version here either, for the reason given at the first entry.
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - 'version-update:semver-major'
     groups:
       all-dependencies:
         patterns:
