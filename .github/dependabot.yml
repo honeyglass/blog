@@ -18,8 +18,8 @@ updates:
       timezone: Europe/Berlin
     cooldown:
       default-days: 3
-    # Version updates propose no major version: only minor and patch versions merge, and the
-    # person raises a major version by hand when it is needed.
+    # Version updates propose no major version: a direct dependency's major version never
+    # merges by itself, and the person raises one by hand when it is needed.
     # Dependabot alerts and security updates, two settings the person turns on for each
     # repository on GitHub, skip this ignore, the schedule and the cooldown: a known
     # vulnerability in an npm package of pnpm-lock.yaml gets a pull request at once when a

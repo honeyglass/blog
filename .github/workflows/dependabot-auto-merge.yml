@@ -20,17 +20,18 @@ jobs:
       merge: ${{ steps.check.outputs.merge }}
     steps:
       # Pinned to a pushed commit of honeyglass/actions whose CI was green, as ci.yml pins the
-      # supply check. The check allows only minor and patch updates of package.json and
-      # pnpm-lock.yaml; see its README.
+      # supply check. The check allows only the minor and patch versions pnpm-lock.yaml moves,
+      # what the steps of its lockfile rule let through, and package.json values the lockfile
+      # records; see its README.
       - id: check
-        uses: honeyglass/actions/dependabot-auto-merge/check@d19a1d8e0e8a8694026d49cc0767aa9a041f0939
+        uses: honeyglass/actions/dependabot-auto-merge/check@8031f29953821b66a2ab23ff330f68ee178a1532
   # A machine of its own, where no npm code ran, holds the merge app's key.
   merge:
     needs: check
     if: needs.check.outputs.merge == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: honeyglass/actions/dependabot-auto-merge/merge@d19a1d8e0e8a8694026d49cc0767aa9a041f0939
+      - uses: honeyglass/actions/dependabot-auto-merge/merge@8031f29953821b66a2ab23ff330f68ee178a1532
         with:
           client-id: ${{ secrets.DEPENDABOT_AUTO_MERGE_CLIENT_ID }}
           private-key: ${{ secrets.DEPENDABOT_AUTO_MERGE_PRIVATE_KEY }}

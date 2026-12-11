@@ -40,7 +40,16 @@ check below from them.
   [Screenshot baselines](#screenshot-baselines).
 - **`permissions: contents: read` stands at the top of every workflow.** A token that
   cannot write cannot push, tag or publish a release.
-  One job asks for more: `comment` in `ci.yml` gets `pull-requests: write`, see below.
+  The organization's default for the token is read as well, and no repository can choose
+  write instead, so a workflow that lacks the line still gets a token that cannot write.
+  A job's own `permissions` replace the line for that job, and two jobs' tokens can write:
+  `comment` in `ci.yml` gets `pull-requests: write`, see below; in `dependabot-rerun.yml` the
+  job `find` holds `actions: read` and `pull-requests: read`, and the job `rerun` holds
+  `actions: write` and `pull-requests: read`, for the reason the bullet on that workflow below
+  gives. In `dependabot-auto-merge.yml` the job `check` reads contents, pull requests and
+  checks (`contents: read`, `pull-requests: read`, `checks: read`), and in
+  `dependabot-rerun-state.yml` the job `rerun-state` holds `actions: read` alone, for the
+  reason the bullet on that workflow below gives.
 - **`pull_request`, never `pull_request_target`.** The second one runs in the context
   of the target repository, with a writable token and the secrets in reach, while it
   checks out the fork's code. That is the pattern known as Pwn Request.
@@ -54,32 +63,106 @@ check below from them.
 - **Dependabot moves the pins forward weekly, within their major version.** A pin nobody
   updates rots, and a rotten pin is an action that no longer gets its fixes. `ignore` in
   `.github/dependabot.yml` keeps the version updates of actions and packages from proposing a
-  major version, because only minor and patch versions merge and the person raises a major
-  version by hand when it is needed. A security update comes only for an npm package and is
-  not held to this: GitHub raises no alert for an action pinned by commit id.
+  major version, because a direct dependency's major version never merges by itself and the
+  person raises one by hand when it is needed. A security update comes only for an npm package
+  and is not held to this: GitHub raises no alert for an action pinned by commit id.
 - **Dependabot answers an alert with a pull request at once.** With Dependabot alerts and
   security updates, two settings the person turns on for each repository on GitHub, Dependabot
   opens a pull request as soon as GitHub reports a known vulnerability in an npm package of
   `pnpm-lock.yaml` and a fixed version exists, outside the weekly schedule and without the
   three days a version update waits, so the fix does not wait for the week. CI's frozen
-  install still refuses a version younger than three days, so a fix that young fails CI until
-  it is three days old and CI runs again. Its commit names no update type, so
-  `dependabot-auto-merge.yml` leaves it to the person.
-- **Dependabot's minor and patch updates merge without the person, and nothing else does.**
+  install still refuses a version younger than three days, so a fix that young fails CI, and
+  `dependabot-rerun.yml` runs CI again once, at its first daily run after three days have
+  passed since the commit reached GitHub.
+  `dependabot-auto-merge.yml` judges it by its lockfile, as it judges a version update.
+- **The merge app merges only what the check of dependabot-auto-merge lets through.**
   `dependabot-auto-merge.yml` runs two jobs, and only the second gets a secret: the key of the
   GitHub App honeyglass-dependabot-auto-merge, a Dependabot secret that only a workflow
   Dependabot starts can read. The job `check` runs the check's npm code with the job's read-only
-  token and no secret. It lets a pull request through only when Dependabot opened it and pushed
-  its one verified commit, the commit changes nothing but `package.json` and `pnpm-lock.yaml`,
-  every update moves a minor or patch version, and every check the default branch requires
-  passed, the supply check among them. A major version and an update of a GitHub Action wait for
-  the person. The job `merge` runs on a machine of its own, where no npm code ran, and merges
-  with `gh` alone the head commit `check` judged. The ruleset `main: only the person` lets the
-  app change the default branch through a pull request only.
+  token and no secret. It lets a pull request through only when Dependabot opened it against
+  the default branch and pushed its one verified commit, the commit changes nothing but
+  `package.json` and `pnpm-lock.yaml`, every version the lockfile adds moves a minor or patch
+  version or a step of the lockfile rule lets it through, a direct dependency moves only
+  between two releases, each `package.json` changes nothing but values of `dependencies`,
+  `devDependencies` and `optionalDependencies`, each to the specifier the lockfile records,
+  and every check the default branch requires passed, the supply check among them. It reads
+  both files at the commit's parent and at the commit, so a security update, whose commit
+  names no update type, is judged as a version update is.
+  The steps let a sub-dependency through, never a direct dependency: a package that starts to
+  depend on a version the lockfile holds, on an alias of one, or on a minor or patch of a
+  package it holds; and, under a package whose own version moves a minor or patch, or moves a
+  major the steps let through in turn, a dependency that moves to a major version, a 0.x minor,
+  a 0.0.x version or a prerelease, and a package new to the lockfile that the registry still
+  serves with the lockfile's integrity, whose maintainers all maintain the package that depends
+  on it and whose provenance, when it has one, names the same source repository, or else whose
+  version has been public for 14 days.
+  A direct dependency's major version waits for the person, and by npm's caret range so do its
+  0.x minor and 0.0.x versions, such as 0.3.1 to 0.4.0 and 0.0.3 to 0.0.4; so do its move from
+  or to a prerelease, also `1.2.3-rc.1` to `1.2.3-rc.2`, a sub-dependency's major and a new
+  package under a package whose own version stays, a new package that the registry does not
+  serve with the lockfile's integrity or that is younger than 14 days without the maintainers
+  and source of the package that depends on it, a dependency a `package.json` starts to use, a
+  version that moves down and an update of a GitHub Action.
+  For the packages new to a pull request's lockfile the check reads registry.npmjs.org, as only
+  the registry tells whether a new package has the maintainers and source of the package that
+  depends on it or has been public for 14 days. Those reads go to registry.npmjs.org alone, as
+  GET requests without a token that follow no redirect, at most 50 versions, 100 MiB an answer
+  and 10 minutes in all: the job holds a token that reads the repository, which must reach no
+  other server, and an answer of the registry decides a merge, so no other server may give it
+  and none may stall the job. A registry that fails, or answers what the check cannot read,
+  fails the check, and the pull request waits.
+  The job `merge` runs on a machine of its own, where no npm code ran, and merges with `gh`
+  alone the head commit `check` judged. The ruleset `main: only the person` lets the app change
+  the default branch through a pull request only.
   The key stays safe this way: neither job checks out or runs code of the pull request, and the
   app's token `merge` makes can write only this repository's contents and pull requests, after
   the checks passed, and is revoked when the job ends.
   The merge is a push to `main`, so it deploys, see below.
+- **A failed run of a Dependabot pull request runs again once, after three days.**
+  `dependabot-rerun.yml` is scheduled once a day and can be started by hand, and runs two jobs,
+  neither with a secret. In a public repository such as this one, GitHub disables a scheduled
+  workflow after 60 days without activity; then no re-run comes until the person turns it on
+  again with `gh workflow enable dependabot-rerun.yml -R honeyglass/blog`.
+  The job `find` runs npm code and reads every open pull request of the repository, one from a
+  fork included, with a token that cannot write. It holds `pull-requests: read`, to list the
+  open pull requests, and `actions: read`, to list the runs of the open Dependabot pull
+  requests; the second right also reads what the bullet on `dependabot-rerun-state.yml` below
+  lists. Every version in a commit was published before the commit reached GitHub, which is
+  when its first run was created, so three days later the release age can no longer refuse it.
+  At its first daily run after that, `find` names each run of an open Dependabot pull request
+  against the default branch that concluded `failure` on its first attempt, started before that
+  moment, and was created in the last 30 days. Once every other run of the commit passed, one
+  of them on a re-run after the auto-merge run, it names the auto-merge run, which succeeded on
+  its first attempt without a merge, so the check reads the checks as they now stand. No log
+  text decides, so a failure of another cause runs again once too. A run that ended otherwise,
+  such as cancelled or timed out, an auto-merge run that failed, and a run someone already
+  re-ran by hand are not re-run; they wait for the person.
+  The job `rerun` holds `actions: write`, the right GitHub requires to re-run, and
+  `pull-requests: read`, to list the open pull requests. GitHub's table of the permissions of
+  apps gives `actions: write` more: re-run any run of the repository, any of its jobs or its
+  failed jobs; approve, cancel, force-cancel and delete a run; delete a run's logs, an artifact
+  and caches; disable and enable a workflow; create a `workflow_dispatch` event; set the OIDC
+  subject claim customization. So the job runs on a machine of its own, where no npm code ran,
+  and runs `gh` alone. It takes run ids alone and re-runs a run only when GitHub, asked in that
+  job, names it a `pull_request` run of `dependabot[bot]` on this repository's own branch whose
+  commit is the head of an open pull request `dependabot[bot]` opened against the default
+  branch. So a run of a merged pull request or of an earlier head is never re-run, whatever
+  `find` named. `gh`'s `--jq` keeps the logins, events and commit ids alone, so no title, branch
+  name or text from outside reaches the shell. A re-run keeps its run's actor, event and commit,
+  so it runs with Dependabot's privileges and `check` judges the same commit again. It also runs
+  the workflow and its pins as they stood at its first run: a pull request opened before a pin
+  moved is judged by the code it was first judged by.
+- **A Dependabot pull request shows when its re-runs are off.** In a public repository GitHub
+  turns a scheduled workflow off after 60 days without activity, and then the rerun workflow,
+  which runs CI again once a young fix is three days old, re-runs nothing and cannot report it.
+  On each Dependabot pull request `.github/workflows/dependabot-rerun-state.yml` runs the action
+  `honeyglass/actions/dependabot-auto-merge/rerun-state`, which reads that workflow's state and
+  fails unless GitHub names it `active`. Its one job's token holds `actions: read` alone, the
+  right GitHub lists for reading the state. The same right also reads every workflow, run and job
+  of the repository with their logs, artifacts and caches, its concurrency groups, its
+  environments with their branch policies and protection rules, and the OIDC subject claim
+  customization. So the right stands in a workflow of its own, whose job runs `gh` alone, and the
+  check job, which runs npm code, does not get it.
 - **The package manager is pinned by hash.** `packageManager` in `package.json` names
   pnpm with the sha512 of its tarball, and Corepack, which ships with Node, refuses a
   download whose hash differs. No action installs pnpm: the one that would reads the
