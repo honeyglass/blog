@@ -17,20 +17,18 @@ concurrency:
 
 jobs:
   # Runs npm code and reads the pull requests' text with a token that writes nothing, and answers
-  # run ids. The token holds pull-requests: read, and actions: read, which also reads every run's
-  # logs, artifacts and caches and the rest GitHub lists for it; SECURITY.md names all of it.
+  # run ids. A public repository's pull requests and runs need no permission beyond
+  # Metadata: read.
   find:
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      pull-requests: read
+    permissions: {}
     outputs:
       rerun: ${{ steps.find.outputs.rerun }}
       rerun-failed-jobs: ${{ steps.find.outputs.rerun-failed-jobs }}
     steps:
       # Pinned to the same commit of honeyglass/actions as the auto-merge workflow.
       - id: find
-        uses: honeyglass/actions/dependabot-auto-merge/find-reruns@8031f29953821b66a2ab23ff330f68ee178a1532
+        uses: honeyglass/actions/dependabot-auto-merge/find-reruns@8968198e328e18f0a060f8373239c856c7438f42
   # A machine of its own, where no npm code ran, holds the token that re-runs.
   rerun:
     needs: find
@@ -40,7 +38,7 @@ jobs:
       actions: write
       pull-requests: read
     steps:
-      - uses: honeyglass/actions/dependabot-auto-merge/rerun@8031f29953821b66a2ab23ff330f68ee178a1532
+      - uses: honeyglass/actions/dependabot-auto-merge/rerun@8968198e328e18f0a060f8373239c856c7438f42
         with:
           rerun: ${{ needs.find.outputs.rerun }}
           rerun-failed-jobs: ${{ needs.find.outputs['rerun-failed-jobs'] }}

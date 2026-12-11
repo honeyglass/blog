@@ -1,4 +1,4 @@
-name: dependabot-rerun-state
+name: dependabot-rerun-active
 
 on:
   pull_request:
@@ -9,11 +9,11 @@ permissions:
 jobs:
   # Fails while GitHub has turned the rerun workflow off; runs gh alone, with no npm code.
   # github.actor is who pushed, as GitHub names it; the pull request's author alone proves nothing.
-  rerun-state:
+  rerun-active:
     if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
-    permissions:
-      actions: read
+    # GitHub shows a public repository's workflow state to a token without any right.
+    permissions: {}
     steps:
       # Pinned to the same commit of honeyglass/actions as the auto-merge workflow.
-      - uses: honeyglass/actions/dependabot-auto-merge/rerun-state@8031f29953821b66a2ab23ff330f68ee178a1532
+      - uses: honeyglass/actions/dependabot-auto-merge/rerun-active@8968198e328e18f0a060f8373239c856c7438f42

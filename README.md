@@ -139,7 +139,7 @@ or starts a workflow. Ctrl+C or another stop signal goes on to the step that run
 ```text
 ├── .github/
 │   ├── scripts/                       # comment-failed-tests.cjs — posts failing tests on a PR
-│   └── workflows/                     # ci.yml, dependabot-auto-merge.yml, dependabot-rerun.yml, dependabot-rerun-state.yml
+│   └── workflows/                     # ci.yml, dependabot-auto-merge.yml, dependabot-rerun.yml, dependabot-rerun-active.yml
 ├── deploy/                            # wrangler with a lockfile of its own, for the deploy job
 ├── public/                            # static assets, copied into dist/ unchanged
 ├── scripts/
