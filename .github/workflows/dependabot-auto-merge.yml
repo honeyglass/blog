@@ -24,14 +24,14 @@ jobs:
       # what the steps of its lockfile rule let through, and package.json values the lockfile
       # records; see its README.
       - id: check
-        uses: honeyglass/actions/dependabot-auto-merge/check@8968198e328e18f0a060f8373239c856c7438f42
+        uses: honeyglass/actions/dependabot-auto-merge/check@1a6544ea9ca7702d68c0d3951665158b3a070d7a
   # A machine of its own, where no npm code ran, holds the merge app's key.
   merge:
     needs: check
     if: needs.check.outputs.merge == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: honeyglass/actions/dependabot-auto-merge/merge@8968198e328e18f0a060f8373239c856c7438f42
+      - uses: honeyglass/actions/dependabot-auto-merge/merge@1a6544ea9ca7702d68c0d3951665158b3a070d7a
         with:
           client-id: ${{ secrets.DEPENDABOT_AUTO_MERGE_CLIENT_ID }}
           private-key: ${{ secrets.DEPENDABOT_AUTO_MERGE_PRIVATE_KEY }}

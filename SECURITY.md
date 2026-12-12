@@ -154,6 +154,12 @@ check below from them.
   does not hold the merge app's key: the key is a Dependabot secret of the organization, and any
   workflow file that a Dependabot event starts can read it and use it without any action of
   honeyglass/actions; neither the supply check nor the actions see such a use.
+- **CI runs on Linux only.** The supply check fails every workflow file with a job whose runner
+  is not on `ALLOWED_RUNNERS` in honeyglass/actions' `supply-check/core/runners.ts`, which holds
+  `ubuntu-latest` alone; only the person adds a runner to it. A macOS runner minute costs about
+  ten times a Linux one, and one runner image keeps CI the same in every repository; macOS runs
+  stay on the developer's machine. The forms a job's runner may take stand in the
+  [supply check's README](https://github.com/honeyglass/actions/tree/main/supply-check).
 - **A failed run of a Dependabot pull request runs again once, after three days.**
   `dependabot-rerun.yml` is scheduled once a day and can be started by hand, and runs two jobs,
   neither with a secret. In a public repository such as this one, GitHub disables a scheduled
