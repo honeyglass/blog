@@ -11,10 +11,11 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    # Same fixed time in every repository, Sunday 11:00 in Berlin, so pull requests arrive together.
+    # Monthly, on the first day of the month at 11:00 in Berlin, the same in every repository: an
+    # update of an action in a workflow file waits for the person, and monthly keeps those pull
+    # requests few. The npm entries stay weekly, on Sunday at the same time.
     schedule:
-      interval: weekly
-      day: sunday
+      interval: monthly
       time: '11:00'
       timezone: Europe/Berlin
     # An action's release waits 14 days, the age the check of dependabot-auto-merge requires

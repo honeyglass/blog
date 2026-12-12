@@ -65,8 +65,10 @@ check below from them.
   in this repository's README.
   CI needs no Claude token, since it makes no model call: `CLAUDE_CODE_OAUTH_TOKEN` and
   `ANTHROPIC_API_KEY` stay out of GitHub, as each is valid for a year or more.
-- **Dependabot moves the pins forward weekly, within their major version.** A pin nobody
-  updates rots, and a rotten pin is an action that no longer gets its fixes. `ignore` in
+- **Dependabot moves the pins forward, within their major version.** A pin nobody
+  updates rots, and a rotten pin is an action that no longer gets its fixes. Dependabot proposes
+  updates of actions monthly and of packages weekly: an update of an action in a workflow file
+  waits for the person, and monthly keeps those pull requests few. `ignore` in
   `.github/dependabot.yml` keeps the version updates of actions and packages from proposing a
   major version, because a direct dependency's major version never merges by itself and the
   person raises one by hand when it is needed. A security update comes only for an npm package
