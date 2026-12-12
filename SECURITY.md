@@ -73,10 +73,12 @@ check below from them.
   and is not held to this: GitHub raises no alert for an action pinned by commit id. Dependabot
   proposes an action's release once it is 14 days old (`cooldown.default-days: 14`), the age the
   check of dependabot-auto-merge requires before the merge app merges an update of an
-  `action.yml`; an npm version keeps three days. This repository holds no `action.yml`: its
-  actions stand in workflow files alone, and an update in a workflow file always waits for the
-  person, as the merge app holds no Workflows permission and a workflow sets the triggers,
-  rights and secrets of its jobs.
+  `action.yml`; an npm version keeps three days, and one of `deploy/` 14 days, as wrangler's tree
+  names packages by exact version that are published a day or two before it, and the check
+  holds a package name new to the lockfile until its version is 14 days old. This repository
+  holds no `action.yml`: its actions stand in workflow files alone, and an update in a workflow
+  file always waits for the person, as the merge app holds no Workflows permission and a
+  workflow sets the triggers, rights and secrets of its jobs.
 - **Dependabot answers an alert with a pull request at once.** With Dependabot alerts and
   security updates, two settings that the organization's code security configuration for public
   repositories turns on in this repository and enforces, so its owner cannot switch them off,
@@ -208,11 +210,12 @@ check below from them.
   refuses when the lockfile and `package.json` disagree, and every package in the
   lockfile carries its integrity hash. `minimumReleaseAge` in `pnpm-workspace.yaml`
   keeps pnpm from resolving a version younger than three days, and Dependabot waits the
-  same three days before it opens a pull request for an npm version update, because a
-  compromised release is usually found and pulled within hours. `blockExoticSubdeps` lets
-  only a dependency named in `package.json` come from a git repository or a tarball URL,
-  and `trustPolicy: no-downgrade` fails the install when a version carries weaker proof of
-  its origin than the versions before it, which is what a stolen npm token looks like.
+  same three days before it opens a pull request for an npm version update, and 14 days for
+  one of `deploy/`, because a compromised release is usually found and pulled within hours.
+  `blockExoticSubdeps` lets only a dependency named in `package.json` come from a git
+  repository or a tarball URL, and `trustPolicy: no-downgrade` fails the install when a
+  version carries weaker proof of its origin than the versions before it, which is what a
+  stolen npm token looks like.
   The three days hold only for versions from the npm registry: a `github:` dependency
   and an action are held by their commit id alone.
 - **No dependency runs an install script, and no pnpmfile loads.** pnpm blocks the

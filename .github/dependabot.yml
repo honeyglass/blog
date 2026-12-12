@@ -5,7 +5,8 @@
 # An npm version has to be three days old before Dependabot proposes it in a version update,
 # the same three days that minimumReleaseAge in pnpm-workspace.yaml gives pnpm. Most
 # compromised releases are found and pulled within hours; the three days are the margin
-# around that. The npm entry also covers pnpm-lock.yaml.
+# around that. The npm entry also covers pnpm-lock.yaml. The entry of /deploy waits 14 days,
+# for the reason given there.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -70,8 +71,12 @@ updates:
       day: sunday
       time: '11:00'
       timezone: Europe/Berlin
+    # 14 days here, not three: wrangler's tree names packages by exact version that are
+    # published a day or two before it, and the check of dependabot-auto-merge holds a package
+    # name new to the lockfile until its version is 14 days old. A wrangler version of 14 days
+    # brings only versions of that age, so its update merges without the person.
     cooldown:
-      default-days: 3
+      default-days: 14
     # No major version here either, for the reason given at the first entry.
     ignore:
       - dependency-name: '*'
