@@ -1,7 +1,7 @@
 # TODO
 
 Open work, ideas and operational notes of honey.glass that do not belong in the README.
-<!-- last item number: 30 -->
+<!-- last item number: 31 -->
 
 Items were moved here from the README's former `### Todo` section; the status of each was
 checked against the repository on 2026-08-25.
@@ -47,6 +47,8 @@ cycle. Built 2026-08-30 (`~/.claude/plugins/astro`); its runs stand in
 - [ ] #8 Disable direct pushes to `main` (branch protection or a ruleset) (added 2026-08-25)
       https://dev.to/pixiebrix/disable-a-direct-push-to-github-main-branch-8c2
 - [ ] #9 Auto-merge Dependabot pull requests: tracked as a rule for all repos in `~/TODO.md`; depends on the item above (added 2026-08-25)
+- [ ] #31 Make lean-code's `commit_auto` a requirement of `/sync` once lean-code is open source; until then `/sync` without lean-code commits with `git add --all` and `git commit`, without the secret check of `commit_auto` (added 2026-12-16)
+      '.claude/skills/sync/SKILL.md'
 
 ## GitHub Actions
 
@@ -118,7 +120,7 @@ in `src/content/blog/code-is-cheap-engineering-is-not.mdx`). Two steps:
 Agent Factory, concept, technical paper and interactive slides:
 [/Users/ssipahi/docs/agent-factory/README.md](/Users/ssipahi/docs/agent-factory/README.md)
 
-- [ ] #29 Update and shorten the README to the current state: deployment runs through `/astro:sync` and CI, Dependabot minor and patch updates merge on their own, and many other parts changed; this replaces #6 (added 2026-12-09)
+- [ ] #29 Update and shorten the README to the current state: deployment runs through `/sync` and CI, Dependabot minor and patch updates merge on their own, and many other parts changed; this replaces #6 (added 2026-12-09)
       `README.md`
 
 ## Notes: Cloudflare Pages deployment via GitHub Actions

@@ -21,7 +21,7 @@ The person's machine makes and compares no screenshot. CI does both.
   (`scripts/browser-server.ts`).
 - Fontsource fonts stay. giscus stays removed.
 - Only a push to `main` deploys, after every check job. The person pushes straight to
-  `main` with `/astro:sync`. Dependabot opens pull requests; the merge app merges minor and
+  `main` with `/sync`. Dependabot opens pull requests; the merge app merges minor and
   patch updates after green checks.
 - Only the person changes `main` (ruleset `main: only the person`).
 - No pnpm or image cache in CI. No skip of screenshot tests per route.
@@ -56,7 +56,7 @@ Measured on 2026-12-09: a CI run takes 4 to 5.5 minutes. The deploy's own path t
 | Step | Where | What happens |
 | :-- | :-- | :-- |
 | 1 | Mac | Edit. `pnpm run test:watch` or `pnpm run test:content` checks the aria trees with the Mac's Chromium. |
-| 2 | Mac | `/astro:sync`: `commit_auto`, `pnpm run sync` (fetch, CI of `main`, rebase, install, the content tests of HEAD in a temporary worktree), `git push origin main`. No container starts. |
+| 2 | Mac | `/sync`: `commit_auto`, `pnpm run sync` (fetch, CI of `main`, rebase, install, the content tests of HEAD in a temporary worktree), `git push origin main`. No container starts. |
 | 3 | CI, run 1 on `main` | Every job runs. `test (visual)` compares and fails. Its next step writes the changed baselines and uploads the artifact `visual-baselines`. `deploy` is skipped, since it needs `test` (`ci.yml:312`). |
 | 4 | CI, run 1 | The job `update-visual-baselines` checks that this commit is still `main`'s head, checks the artifact's shape, pushes the files to the branch `chore/update-visual-baselines` and opens a pull request into `main`, or updates the open one. |
 | 5 | CI, run 2 on the pull request | `ci.yml` runs on the pull request, as the app's push starts workflows. The compare is green when the new baselines hold. |
@@ -76,7 +76,7 @@ New routes have no screenshot baseline, and the listing pages change.
 | Step | Where | What happens |
 | :-- | :-- | :-- |
 | 1 | Mac | `pnpm run build` writes the missing aria baselines with the Mac's Chromium, as it did before #21. `test:watch` offers the same on publish, for the aria baselines only. |
-| 2 | Mac | The project `baselines` no longer asks for a screenshot per route locally (section 3). `/astro:sync` commits the article and its `.aria.yml` files and pushes. |
+| 2 | Mac | The project `baselines` no longer asks for a screenshot per route locally (section 3). `/sync` commits the article and its `.aria.yml` files and pushes. |
 | 3 | CI, run 1 | `test (visual)` fails: "A snapshot doesn't exist" for each new route, a difference for the home page, the archive and the tag pages. The second step writes the missing and the changed files. |
 | 4 to 7 | | As steps 4 to 7 of flow (a). The pull request holds the new and the changed files. |
 
@@ -410,7 +410,7 @@ The rule: a red job the deploy needs stops the sync (`scripts/sync.ts:217-221`).
 every push that changes the look, `main` is red until the baseline pull request is merged.
 
 1. Keeps the rule: sync stops. The accept needs no sync. Cost: no further commit reaches
-   `main` through `/astro:sync` while `main` is red. A fix for an unwanted look cannot be
+   `main` through `/sync` while `main` is red. A fix for an unwanted look cannot be
    pushed; the person merges the baselines of the unwanted look first, it goes live, and
    the fix opens the next pull request.
 2. sync goes on with a warning when every failed job the deploy needs is `test (visual)`:

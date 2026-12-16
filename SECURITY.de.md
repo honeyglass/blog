@@ -35,6 +35,7 @@ Secrets: den Cloudflare-Token und die ID des Cloudflare-Kontos.
 | Kein Job stellt einen Cache wieder her | einem Paketspeicher oder Image, das ein anderer Lauf gespeichert hat | `ci.yml` |
 | Die Tests und der Deploy holen den Build über seine ID, nicht über seinen Namen | einem Build, den ein späterer Job ersetzt hat | `ci.yml` |
 | `pnpm run sync` macht nur weiter, wenn jeder Job, den der Deploy braucht, auf `main` bestanden hat oder noch läuft, testet deine eigenen Commits in einem frischen Checkout und pusht nie | einem Push auf ein rotes `main` und einem Test, der nur mit einer Datei deines Checkouts besteht | `scripts/sync.ts` |
+| Nur du startest `/sync`, das ohne Rückfrage committet, `pnpm run sync` ausführt und `main` pusht | einer Session, die eine README oder eine Webseite dazu brachte, in deinem Namen zu pushen; das Ruleset von `main` erkennt nicht, wer einen Push mit deinen Zugangsdaten gestartet hat | `.claude/skills/sync/SKILL.md` |
 
 ### Screenshot-Tests
 
@@ -71,6 +72,7 @@ Merge ein Push auf `main`, und er deployt ohne dich.
 
 | Was du tust | Warum |
 | :--- | :--- |
+| Sieh dir ohne lean-code vor `/sync` `git status` an | `/sync` committet dann jede geänderte Datei, die `.gitignore` nicht ausschließt, ohne die Secret-Prüfung von `commit_auto` aus lean-code; GitHub verweigert nur einen Push mit einem Secret eines bekannten Musters, etwa einem Token oder einem privaten Schlüssel |
 | Installiere mit `pnpm install --frozen-lockfile`, wie CI es tut | anders als die gemeinsame Regel nennt `package.json` Versionsbereiche wie `"astro": "^7.4.14"`, keine exakten Versionen; nur die Lockfile legt jede Version fest |
 | Gib Schreibrechte auf blog nur Leuten, denen du vertraust | ein Pull Request von einem Branch von blog führt seinen eigenen Job `comment` aus, mit dem Recht, Kommentare im Pull Request zu schreiben, bevor du ihn mergst |
 | Führe die Tests über die `pnpm run`-Skripte von blog aus, etwa `test:visual:update`, nie mit `pnpm exec playwright test` | nur diese Skripte starten das Playwright-Image; ohne es laufen die Browser auf deinem Rechner, mit seinem Netzwerk, und ein Linux-Browser außerhalb des Images besteht die Linux-Prüfung ebenfalls |

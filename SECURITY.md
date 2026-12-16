@@ -33,6 +33,7 @@ token and the id of the Cloudflare account.
 | No job restores a cache | a package store or image another run saved | `ci.yml` |
 | The tests and the deploy take the build by its id, not by its name | a build that a later job replaced | `ci.yml` |
 | `pnpm run sync` goes on only when every job the deploy needs succeeded on `main` or is still running, tests your own commits in a fresh checkout, and never pushes | a push onto a red `main`, and a test that passes only with a file of your checkout | `scripts/sync.ts` |
+| Only you start `/sync`, which commits, runs `pnpm run sync` and pushes `main` without asking | a session that a README or a web page tricked into pushing in your name; the ruleset of `main` cannot tell who started a push with your credentials | `.claude/skills/sync/SKILL.md` |
 
 ### Screenshot tests
 
@@ -68,6 +69,7 @@ it deploys without you.
 
 | What you do | Why |
 | :--- | :--- |
+| Without lean-code, look at `git status` before `/sync` | `/sync` then commits every changed file that `.gitignore` does not exclude, without the secret check of lean-code's `commit_auto`; GitHub refuses only a push with a secret of a known pattern, such as a token or a private key |
 | Install with `pnpm install --frozen-lockfile`, as CI does | unlike the shared rule, `package.json` names version ranges such as `"astro": "^7.4.14"`, not exact versions; only the lockfile fixes each version |
 | Give write access to blog only to people you trust | a pull request from a branch of blog runs its own `comment` job, with the right to write pull request comments, before you merge it |
 | Run the tests through the `pnpm run` scripts of blog, such as `test:visual:update`, never with `pnpm exec playwright test` | only these scripts start the Playwright image; without it the browsers run on your machine, with its network, and a Linux browser outside the image also passes the Linux check |

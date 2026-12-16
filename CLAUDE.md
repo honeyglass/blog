@@ -7,12 +7,13 @@
 - "commit" / "commit messages" / "committe das" → commit through the
   `commit_auto` tool.
 - "deploy" / "release" / "sync" / "veröffentlichen" / "live stellen" → run
-  `/astro:sync`. It commits local changes through `commit_auto`, runs
+  `/sync` (`.claude/skills/sync/SKILL.md`). It commits local changes through
+  `commit_auto`, or through `git commit` where lean-code is missing, runs
   `pnpm run sync` (fetch, CI of `main`, rebase, install, the content and visual
   tests of your own commits) and pushes with `git push origin main`. CI then
   runs every test and deploys a green `main` — do not run those steps
   individually.
-- After a commit run that left commits unpushed, offer `/astro:sync`
+- After a commit run that left commits unpushed, offer `/sync`
   in one sentence; never start it unasked.
 
 ## Diagrams
