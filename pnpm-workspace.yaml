@@ -1,5 +1,5 @@
 # pnpm reads its settings from this file, not from package.json. Every rule here is
-# also explained in SECURITY.md.
+# also explained in the SECURITY.md of honeyglass/actions.
 
 # A version has to be three days old before pnpm resolves it. A compromised release is
 # usually found and pulled within hours, so a fresh one never reaches this repository.

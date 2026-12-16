@@ -38,12 +38,12 @@ Two of those steps are not the usual boilerplate:
   The install does run this package's own `prepare` script, which installs the husky
   hooks.
 - `pnpm-workspace.yaml` holds the settings of the organization's template, each explained
-  in [SECURITY.md](SECURITY.md): `minimumReleaseAge: 4320` (3 days), so a version published
+  in [honeyglass/actions' SECURITY.md](https://github.com/honeyglass/actions/blob/main/SECURITY.md#the-install): `minimumReleaseAge: 4320` (3 days), so a version published
   minutes ago is not installed, `strictDepBuilds`, `blockExoticSubdeps`,
   `trustPolicy: no-downgrade` and `ignorePnpmfile`. The supply check refuses a setting
   outside the template.
 
-The exceptions of this repository to the rules in [SECURITY.md](SECURITY.md), each
+The exceptions of this repository to the rules in [honeyglass/actions' SECURITY.md](https://github.com/honeyglass/actions/blob/main/SECURITY.md), each
 approved by the person:
 
 - `allowBuilds` in `pnpm-workspace.yaml` lets `esbuild` and `sharp` run their install
@@ -496,7 +496,7 @@ them together with the change that caused them. CI compares against the same fil
 `.github/workflows/ci.yml` runs on pull requests (`opened`, `synchronize`, `reopened`)
 and on pushes to `main`. Every job that installs runs the supply check of
 [honeyglass/actions](https://github.com/honeyglass/actions/tree/main/supply-check) before
-the install and again after it, see [SECURITY.md](SECURITY.md).
+the install and again after it, see [honeyglass/actions' SECURITY.md](https://github.com/honeyglass/actions/blob/main/SECURITY.md).
 
 - **format** — `pnpm run format:check`.
 - **lint** — `pnpm run lint`.
@@ -541,7 +541,7 @@ Dependabot groups all minor and patch npm updates into one weekly pull request
 through the same suite, so an update that changes how the blog renders shows up as a red
 visual test instead of on production. Once every required check passed,
 `.github/workflows/dependabot-auto-merge.yml` merges it, and the push to `main` deploys;
-see [SECURITY.md](SECURITY.md) for what it merges and what waits for the person.
+see [dependabot-auto-merge](https://github.com/honeyglass/actions/blob/main/dependabot-auto-merge/README.md) for what it merges and what waits for the person.
 
 ## Deployment
 
