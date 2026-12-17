@@ -207,7 +207,7 @@ export default defineConfig({
 
     /*
      * The two halves of the drafts contract (src/drafts/ is dev-only, see
-     * README "Writing"). The build half runs against the preview like every
+     * REFERENCE "Drafts"). The build half runs against the preview like every
      * other suite. The dev half starts its own `astro dev` inside the spec,
      * on a port the system picks, and sets the project's baseURL and connect
      * options to that server; it is not tied to `webServer` below and runs its
