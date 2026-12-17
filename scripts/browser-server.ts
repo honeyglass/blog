@@ -24,6 +24,11 @@
  * The container lives as long as this script. Its command ends when its stdin
  * closes, and this script holds the other end of that pipe, so the container
  * ends and `--rm` removes it however this script ends, killed included.
+ *
+ * When no Docker answers, it starts colima, and stops it again once the
+ * container ended and no other container runs on it; a colima that was already
+ * running stays on. A kill that no process can catch, SIGKILL, leaves colima
+ * running.
  */
 
 import { spawn, spawnSync, type ChildProcess, type StdioOptions } from 'node:child_process';
@@ -73,12 +78,15 @@ if (!command) {
   process.exit(2);
 }
 
+let startedColima = false;
 try {
-  ensureDocker();
+  startedColima = ensureDocker();
   process.exitCode = await runWithServer(imageFromLockfile(), playwrightCore(), command, args);
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;
+} finally {
+  if (startedColima) stopColima();
 }
 
 /** Starts the server, runs the command against it and ends the container again. */
@@ -115,12 +123,39 @@ function stop(running: Running, signal: NodeJS.Signals): void {
   running.container?.stdin?.end();
 }
 
-/** Starts colima when no Docker daemon answers. */
-function ensureDocker(): void {
+/** Starts colima when no Docker daemon answers; true when it did. */
+function ensureDocker(): boolean {
   const info = spawnSync('docker', ['info'], { stdio: 'ignore', timeout: DOCKER_INFO_TIMEOUT_MS });
-  if (info.status === 0) return;
-  console.log('Docker is not reachable; starting colima.');
+  if (info.status === 0) return false;
+  console.log('▸ Docker is not reachable; starting colima');
   tool('colima', ['start'], 'inherit');
+  return true;
+}
+
+/**
+ * Stops the colima this script started, unless another container still runs on
+ * it, such as that of a `pnpm run test:watch` started meanwhile, or Docker cannot
+ * say. A failure leaves the exit code of the command as it is, since the tests'
+ * result stands; the message names the way out.
+ */
+function stopColima(): void {
+  let others: string;
+  try {
+    others = tool('docker', ['ps', '--quiet']);
+  } catch (error) {
+    console.error(`${(error as Error).message} colima stays on; stop it with \`colima stop\`.`);
+    return;
+  }
+  if (others !== '') {
+    console.log('▸ leaving colima on: another container still runs on it');
+    return;
+  }
+  console.log('▸ stopping colima, which this run started');
+  try {
+    tool('colima', ['stop'], 'inherit');
+  } catch (error) {
+    console.error(`${(error as Error).message} Stop it yourself with \`colima stop\`.`);
+  }
 }
 
 /**
