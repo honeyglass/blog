@@ -7,13 +7,11 @@
  * is pushed, or when `origin` names no GitHub repository.
  *
  * 1. `git fetch origin`
- * 2. Reads CI of origin/main's head commit on github.com: the run of
- *    .github/workflows/ci.yml for its push to main, as GitHub Actions reports its jobs.
- *    Main is green when every job the deploy needs succeeded, the same rule the deploy
- *    follows. Red stops the sync before the checkout is touched; a job still running does
- *    not.
+ * 2. Reads CI of origin/main's head commit on github.com (scripts/lib/ci.ts). Red stops the
+ *    sync before the checkout is touched; a job still running does not.
  * 3. Rebases the commits of its own onto that commit, finding them as `git pull --rebase`
- *    does. A changed tracked file stops it with git's own message.
+ *    does, and names the commits it pulled from origin/main. A changed tracked file stops it
+ *    with git's own message.
  * 4. `pnpm install --frozen-lockfile` when the rebase changed pnpm-lock.yaml, so this
  *    checkout's node_modules matches it.
  * 5. Without commits of its own on top, it is done: CI proved everything it holds.
@@ -21,52 +19,56 @@
  *    Playwright image, in a temporary worktree of HEAD, the commit that is pushed; it ends
  *    with their exit code.
  *
- * It stops at the first step that fails, names the step and leaves the tool's own output
+ * Each step starts with a line that begins with `▸`, also written to .sync.log
+ * (scripts/lib/ci.ts), so a reader of the output can follow it. It stops at the first step that fails, names the step and leaves the tool's own output
  * on the terminal. It fixes nothing, and it never pushes, merges, comments or starts a
- * workflow. The last line says where the checkout stands and what CI says. A stop signal
- * goes on to the step that runs (scripts/lib/signals.ts).
+ * workflow. The last line says where the checkout stands, how many tests of each project
+ * passed, and what CI says. A stop signal goes on to the step that runs
+ * (scripts/lib/signals.ts).
  */
 
 import { spawn, type StdioOptions } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { constants, tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parse } from 'yaml';
-import { repositoryOf } from './lib/github.ts';
-import { exitOf, SIGNALS } from './lib/signals.ts';
+import {
+  capture,
+  ciOf,
+  ended,
+  isRecord,
+  output,
+  progress,
+  repositoryOfOrigin,
+  Stop,
+  stoppedBy,
+  startProgress,
+  WORKFLOW,
+} from './lib/ci.ts';
+import { SIGNALS } from './lib/signals.ts';
 
-/** The workflow whose job `deploy` decides what reaches production. */
-const WORKFLOW = '.github/workflows/ci.yml';
-const DEPLOY_JOB = 'deploy';
-/** What the sync runs for commits of its own, the projects the person decided on. */
-const TEST = ['run', 'test', '--project=content', '--project=visual', '--update-snapshots=none'];
+/**
+ * What the sync runs for commits of its own, the projects the person decided on. The JSON
+ * report beside the configured reporters gives the counts per project.
+ */
+const TEST = [
+  'run',
+  'test',
+  '--project=content',
+  '--project=visual',
+  '--update-snapshots=none',
+  '--add-reporter=json',
+];
 const REBASE_HALFWAY =
   'A rebase stopped halfway. Resolve it and run `git rebase --continue`, or undo it with `git rebase --abort`.';
+/** The outcomes of a test in Playwright's JSON report; flaky passed on a retry. */
+const TEST_STATUSES = ['expected', 'flaky', 'unexpected', 'skipped'];
 
-const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 const red = (s: string) => `\x1b[31m${s}\x1b[0m`;
 const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
 
-type CI = 'green' | 'running';
-type WorkflowRun = {
-  id: number;
-  path: string;
-  head_branch: string;
-  status: string;
-  html_url: string;
-  check_suite_id: number;
-};
-type CheckRun = { name: string; status: string; conclusion: string | null };
-
-/** Ends the sync with a message and an exit code. */
-class Stop extends Error {
-  readonly code: number;
-  constructor(message: string, code = 1) {
-    super(message);
-    this.code = code;
-  }
-}
+type Counts = { passed: number; failed: number; skipped: number };
+type ReportTest = { projectName: string; status: string };
 
 try {
   process.exitCode = await sync();
@@ -77,39 +79,93 @@ try {
 }
 
 async function sync(): Promise<number> {
+  startProgress();
   await onMain();
-  const repository = await repositoryOfOrigin();
+  const repository = await repositoryOfOrigin('sync');
   await step('git', ['fetch', 'origin']);
-  const target = await output('git', ['rev-parse', 'origin/main']);
-  const short = await output('git', ['rev-parse', '--short', target]);
+  const target = await output('sync', 'git', ['rev-parse', 'origin/main']);
+  const short = await output('sync', 'git', ['rev-parse', '--short', target]);
 
-  console.log(bold(`▸ CI of origin/main (${short}) in ${repository}`));
-  const ci = await ciOf(repository, target);
+  progress(`CI of origin/main (${short}) in ${repository}`);
+  const ci = await ciUnlessRed(repository, target);
 
-  const before = await output('git', ['rev-parse', 'HEAD']);
+  const before = await output('sync', 'git', ['rev-parse', 'HEAD']);
   await rebase(target);
-  const after = await output('git', ['rev-parse', 'HEAD']);
+  const after = await output('sync', 'git', ['rev-parse', 'HEAD']);
+  const pulled = Number(
+    await output('sync', 'git', ['rev-list', '--count', `${before}..${target}`]),
+  );
+  if (pulled > 0)
+    progress(`pulled ${pulled === 1 ? '1 commit' : `${pulled} commits`} from origin/main`);
 
   if (await changed(before, after, 'pnpm-lock.yaml')) {
     await step('pnpm', ['install', '--frozen-lockfile']);
   }
 
-  const ahead = Number(await output('git', ['rev-list', '--count', `${target}..HEAD`]));
+  const ahead = Number(await output('sync', 'git', ['rev-list', '--count', `${target}..HEAD`]));
   if (ahead === 0) {
     console.log(`in sync with ${short}; CI ${ci}`);
     return 0;
   }
 
-  const code = await testedAtHead();
+  const { code, counts } = await testedAtHead();
   const commits = ahead === 1 ? '1 commit' : `${ahead} commits`;
-  const result = code === 0 ? 'passed' : `failed with exit code ${code}`;
   if (code !== 0) {
     console.log(
       `The tests ran in a temporary worktree of HEAD, now removed: run a command that accepts a change in this checkout, ${process.cwd()}, and commit what it writes.`,
     );
   }
-  console.log(`${commits} of your own on ${short}: content and visual ${result}; CI ${ci}`);
+  console.log(`${commits} of your own on ${short}: ${testResult(code, counts)}; CI ${ci}`);
   return code;
+}
+
+/**
+ * The tests' result for the last line: the counts per project when they passed, the exit
+ * code and the counts when they failed. Without a report only the exit code speaks.
+ */
+function testResult(code: number, counts: Map<string, Counts> | undefined): string {
+  const text = counts && countsText(counts);
+  if (code === 0) return text ?? 'content and visual passed';
+  const failed = `content and visual failed with exit code ${code}`;
+  return text ? `${failed} (${text})` : failed;
+}
+
+/** `content 12 passed, visual 44 passed, 2 failed`: skipped and failed only when there are any. */
+function countsText(counts: Map<string, Counts>): string {
+  return [...counts]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([project, { passed, failed, skipped }]) =>
+      [
+        `${project} ${passed} passed`,
+        ...(failed > 0 ? [`${failed} failed`] : []),
+        ...(skipped > 0 ? [`${skipped} skipped`] : []),
+      ].join(', '),
+    )
+    .join(', ');
+}
+
+/**
+ * CI of origin/main's head, read through scripts/lib/ci.ts. Red stops the sync before the
+ * checkout is touched; a job still running does not. A red job the deploy does not need,
+ * such as local-tooling or deploy-dry-run, is a warning.
+ */
+async function ciUnlessRed(repository: string, sha: string): Promise<'green' | 'running'> {
+  const ci = await ciOf('sync', repository, sha);
+  if (ci === undefined) {
+    throw new Stop(
+      `GitHub has no run of ${WORKFLOW} for the push of ${sha} to main; nothing proves it.`,
+    );
+  }
+  for (const warning of ci.warnings) {
+    console.log(yellow(`  warning: ${warning}; the deploy does not need it, so the sync goes on`));
+  }
+  if (ci.needs.state === 'red') {
+    throw new Stop(
+      `CI is red on origin/main:\n${ci.needs.failed.map(f => `  ${f}`).join('\n')}\n  ${ci.url}`,
+    );
+  }
+  console.log(dim(`  ${ci.needs.state}: ${ci.url}`));
+  return ci.needs.state;
 }
 
 /**
@@ -117,10 +173,12 @@ async function sync(): Promise<number> {
  * checkout of exactly that commit with its own install from the lockfile. Nothing of this
  * checkout but its commits reaches it: no untracked file, no file a local exclude hides, no
  * change an index flag hides, no .env. The worktree is removed afterwards, whatever ends the
- * run. The tests get no terminal, so they offer no update there; they print the command.
+ * run, and with it the JSON report, read before. The tests get no terminal, so they offer no
+ * update there; they print the command.
  */
-async function testedAtHead(): Promise<number> {
+async function testedAtHead(): Promise<{ code: number; counts?: Map<string, Counts> }> {
   const dir = mkdtempSync(join(tmpdir(), 'honey-glass-sync-head-'));
+  const report = join(dir, 'test-results', 'report.json');
   /*
    * A stop signal between two steps is held until the step ends, so the removal below
    * still runs; during a step it also goes on to the tool (ended).
@@ -130,7 +188,7 @@ async function testedAtHead(): Promise<number> {
     received ??= signal;
   };
   const unlessStopped = () => {
-    if (received) throw stoppedBy(received);
+    if (received) throw stoppedBy('sync', received);
   };
   for (const signal of SIGNALS) process.on(signal, hold);
   try {
@@ -144,9 +202,14 @@ async function testedAtHead(): Promise<number> {
     unlessStopped();
     await step('pnpm', ['run', 'build:only'], { cwd: dir });
     unlessStopped();
-    const code = await run('pnpm', TEST, { cwd: dir, stdio: ['ignore', 'inherit', 'inherit'] });
+    announce('pnpm', TEST, dir);
+    const code = await run('pnpm', TEST, {
+      cwd: dir,
+      env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: report },
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
     unlessStopped();
-    return code;
+    return { code, counts: countsOf(report) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
     await run('git', ['worktree', 'prune'], { stdio: ['ignore', 'ignore', 'inherit'] });
@@ -155,122 +218,62 @@ async function testedAtHead(): Promise<number> {
 }
 
 /**
- * CI of the push of `sha` to main, as GitHub Actions on github.com reports it: the jobs of
- * the newest run of WORKFLOW for that push. Those come as the check runs of the run's check
- * suite, which belongs to the GitHub Actions app alone, so no other app's check run counts.
- *
- * Green: every job the deploy needs (needsOf) has check runs, all completed with
- * `success`. Running: none of them failed, and one is not completed or, while the run goes
- * on, not there yet. Anything else is red and stops the sync. A red job the deploy does not
- * need, such as local-tooling or deploy-dry-run, is a warning.
+ * The tests of Playwright's JSON report at `path`, counted per project, or undefined when the
+ * run wrote none, such as one that ended before its tests. A flaky test counts as passed.
  */
-async function ciOf(repository: string, sha: string): Promise<CI> {
-  const runs = await gh(
-    repository,
-    `actions/runs?head_sha=${sha}&event=push&branch=main&per_page=100`,
-    'workflow_runs',
-  );
-  const workflowRun = runs
-    .map(workflowRunOf)
-    .filter(r => r.path === WORKFLOW && r.head_branch === 'main')
-    .sort((a, b) => b.id - a.id)[0];
-  if (!workflowRun) {
-    throw new Stop(
-      `GitHub has no run of ${WORKFLOW} for the push of ${sha} to main; nothing proves it.`,
-    );
+function countsOf(path: string): Map<string, Counts> | undefined {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
   }
-  const checkRuns = (
-    await gh(
-      repository,
-      `check-suites/${workflowRun.check_suite_id}/check-runs?filter=latest&per_page=100`,
-      'check_runs',
-    )
-  ).map(checkRunOf);
-
-  const needed = await needsOf(sha);
-  const finished = workflowRun.status === 'completed';
-  const failed: string[] = [];
-  const warnings: string[] = [];
-  let pending = false;
-  for (const name of needed) {
-    const jobs = checkRuns.filter(c => isJob(c.name, name));
-    if (jobs.length === 0) {
-      if (finished) failed.push(`${name} (did not run)`);
-      else pending = true;
-    }
-    for (const job of jobs) {
-      if (job.status !== 'completed') pending = true;
-      else if (job.conclusion !== 'success') failed.push(`${job.name} (${job.conclusion})`);
-    }
+  let report: unknown;
+  try {
+    report = JSON.parse(text);
+  } catch {
+    throw new Stop(`The test report ${path} is no JSON.`);
   }
-  for (const job of checkRuns) {
-    if (needed.some(name => isJob(job.name, name))) continue;
-    if (job.status !== 'completed') continue;
-    if (!['success', 'skipped', 'neutral'].includes(job.conclusion ?? '')) {
-      warnings.push(`${job.name} (${job.conclusion})`);
-    }
+  if (!isRecord(report)) throw new Stop(`The test report ${path} is no JSON object.`);
+  const counts = new Map<string, Counts>();
+  for (const { projectName, status } of testsOf(report.suites)) {
+    const count = counts.get(projectName) ?? { passed: 0, failed: 0, skipped: 0 };
+    if (status === 'unexpected') count.failed++;
+    else if (status === 'skipped') count.skipped++;
+    else count.passed++;
+    counts.set(projectName, count);
   }
-
-  for (const warning of warnings) {
-    console.log(yellow(`  warning: ${warning}; the deploy does not need it, so the sync goes on`));
-  }
-  if (failed.length > 0) {
-    throw new Stop(
-      `CI is red on origin/main:\n${failed.map(f => `  ${f}`).join('\n')}\n  ${workflowRun.html_url}`,
-    );
-  }
-  const ci: CI = pending ? 'running' : 'green';
-  console.log(dim(`  ${ci}: ${workflowRun.html_url}`));
-  return ci;
+  return counts;
 }
 
-/**
- * The jobs the deploy needs, as WORKFLOW at `sha` declares them: its `needs`, and theirs in
- * turn, since GitHub runs a job only once every job it needs has passed.
- */
-async function needsOf(sha: string): Promise<string[]> {
-  const text = await output('git', ['show', `${sha}:${WORKFLOW}`]);
-  let workflow: unknown;
-  try {
-    workflow = parse(text);
-  } catch (error) {
-    throw new Stop(
-      `${WORKFLOW} at ${sha} is no YAML the sync can read: ${(error as Error).message}`,
-    );
-  }
-  const jobs = isRecord(workflow) && isRecord(workflow.jobs) ? workflow.jobs : undefined;
-  if (!jobs?.[DEPLOY_JOB]) throw new Stop(`${WORKFLOW} at ${sha} has no job ${DEPLOY_JOB}.`);
-
-  const needed = new Set<string>();
-  const visit = (id: string) => {
-    const job = jobs[id];
-    if (!isRecord(job)) throw new Stop(`${WORKFLOW} at ${sha} has no job ${id}.`);
-    const needs = typeof job.needs === 'string' ? [job.needs] : (job.needs ?? []);
-    if (!Array.isArray(needs) || !needs.every(n => typeof n === 'string')) {
-      throw new Stop(`${WORKFLOW} at ${sha}: the needs of job ${id} are not a list of job ids.`);
+/** The tests of a report's suites and of the suites inside them; an unknown shape stops the sync. */
+function testsOf(suites: unknown): ReportTest[] {
+  if (!Array.isArray(suites)) throw new Stop('The test report has no list of suites.');
+  return suites.flatMap(suite => {
+    if (!isRecord(suite) || !Array.isArray(suite.specs)) {
+      throw new Stop('The test report holds a suite of an unknown shape.');
     }
-    for (const need of needs) {
-      if (needed.has(need)) continue;
-      needed.add(need);
-      visit(need);
-    }
-  };
-  visit(DEPLOY_JOB);
-
-  /* A check run carries the job's name; a job without one goes by its id. */
-  return [...needed].map(id => {
-    const job = jobs[id] as Record<string, unknown>;
-    if (job.name === undefined) return id;
-    if (typeof job.name !== 'string' || job.name.includes('${{')) {
-      throw new Stop(`${WORKFLOW} at ${sha}: job ${id} has a name the sync cannot match.`);
-    }
-    return job.name;
+    const tests = suite.specs.flatMap(spec => {
+      if (!isRecord(spec) || !Array.isArray(spec.tests)) {
+        throw new Stop('The test report holds a spec of an unknown shape.');
+      }
+      return spec.tests.map(reportTestOf);
+    });
+    return suite.suites === undefined ? tests : [...tests, ...testsOf(suite.suites)];
   });
 }
 
-/** A check run belongs to a job by its name, or by its name and matrix values: `test (visual)`. */
-function isJob(checkRun: string, job: string): boolean {
-  return checkRun === job || checkRun.startsWith(`${job} (`);
+function reportTestOf(value: unknown): ReportTest {
+  if (
+    isRecord(value) &&
+    typeof value.projectName === 'string' &&
+    typeof value.status === 'string' &&
+    TEST_STATUSES.includes(value.status)
+  ) {
+    return value as ReportTest;
+  }
+  throw new Stop('The test report holds a test of an unknown shape.');
 }
 
 /**
@@ -278,7 +281,12 @@ function isJob(checkRun: string, job: string): boolean {
  * out. Any other branch stops the sync, and so does a detached HEAD, which is on no branch.
  */
 async function onMain(): Promise<void> {
-  const { code, stdout } = await capture('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  const { code, stdout } = await capture('sync', 'git', [
+    'symbolic-ref',
+    '--quiet',
+    '--short',
+    'HEAD',
+  ]);
   /* 1 is git's answer for a HEAD that names no branch; anything above is an error. */
   if (code > 1) {
     throw new Stop(`sync stopped: git symbolic-ref failed with exit code ${code}`, code);
@@ -289,18 +297,6 @@ async function onMain(): Promise<void> {
   throw new Stop(
     `sync stopped: it runs on main, the branch that is pushed, and HEAD is ${branch ? `on ${branch}` : 'detached'}.`,
   );
-}
-
-/** The GitHub repository `origin` names; the fetch goes there, so CI is read there. */
-async function repositoryOfOrigin(): Promise<string> {
-  const url = await output('git', ['remote', 'get-url', 'origin']);
-  const repository = repositoryOf(url);
-  if (!repository) {
-    throw new Stop(
-      `sync stopped: origin is ${url}, which names no GitHub repository as owner/name.`,
-    );
-  }
-  return repository;
 }
 
 /**
@@ -327,7 +323,7 @@ async function rebase(target: string): Promise<void> {
 }
 
 async function rebaseInProgress(): Promise<boolean> {
-  const gitPath = (name: string) => output('git', ['rev-parse', '--git-path', name]);
+  const gitPath = (name: string) => output('sync', 'git', ['rev-parse', '--git-path', name]);
   return existsSync(await gitPath('rebase-merge')) || existsSync(await gitPath('rebase-apply'));
 }
 
@@ -346,73 +342,9 @@ async function changed(before: string, after: string, path: string): Promise<boo
   return code === 1;
 }
 
-/**
- * The array under `key` of a GET of `endpoint` in `repository` on github.com, through
- * `gh api`. The host and the path are named, so neither GH_HOST, GH_REPO, gh's default
- * repository nor another remote decides where it reads. Without colours, which would turn
- * the JSON into something else.
- */
-async function gh(repository: string, endpoint: string, key: string): Promise<unknown[]> {
-  const env: NodeJS.ProcessEnv = { ...process.env, CLICOLOR_FORCE: '0' };
-  delete env.GH_FORCE_TTY;
-  const text = await output(
-    'gh',
-    ['api', '--hostname', 'github.com', `repos/${repository}/${endpoint}`],
-    env,
-  );
-  let answer: unknown;
-  try {
-    answer = JSON.parse(text);
-  } catch {
-    throw new Stop(`gh api ${endpoint} did not answer with JSON.`);
-  }
-  if (!isRecord(answer) || !Array.isArray(answer[key])) {
-    throw new Stop(`gh api ${endpoint}: the answer has no list ${key}.`);
-  }
-  const list = answer[key] as unknown[];
-  if (answer.total_count !== list.length) {
-    throw new Stop(
-      `gh api ${endpoint}: the answer is not complete (${list.length} of ${String(answer.total_count)}).`,
-    );
-  }
-  return list;
-}
-
-function workflowRunOf(value: unknown): WorkflowRun {
-  if (
-    isRecord(value) &&
-    Number.isSafeInteger(value.id) &&
-    typeof value.path === 'string' &&
-    typeof value.head_branch === 'string' &&
-    typeof value.status === 'string' &&
-    typeof value.html_url === 'string' &&
-    Number.isSafeInteger(value.check_suite_id)
-  ) {
-    return value as WorkflowRun;
-  }
-  throw new Stop('GitHub answered with a workflow run of an unknown shape.');
-}
-
-function checkRunOf(value: unknown): CheckRun {
-  if (
-    isRecord(value) &&
-    typeof value.name === 'string' &&
-    typeof value.status === 'string' &&
-    (value.conclusion === null || typeof value.conclusion === 'string')
-  ) {
-    return value as CheckRun;
-  }
-  throw new Stop('GitHub answered with a check run of an unknown shape.');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /** Runs one step of the sync on the terminal; a failure stops the sync with the step's code. */
 async function step(command: string, args: string[], options: RunOptions = {}): Promise<void> {
-  const where = options.cwd ? `  (in ${options.cwd})` : '';
-  console.log(bold(`▸ ${[command, ...args].join(' ')}${where}`));
+  announce(command, args, options.cwd);
   const code = await run(command, args, options);
   if (code !== 0) {
     throw new Stop(
@@ -422,54 +354,15 @@ async function step(command: string, args: string[], options: RunOptions = {}): 
   }
 }
 
-/** A tool's output without its last line break; a failure stops the sync. */
-async function output(command: string, args: string[], env?: NodeJS.ProcessEnv): Promise<string> {
-  const { code, stdout } = await capture(command, args, env);
-  if (code !== 0) {
-    throw new Stop(
-      `sync stopped: ${[command, ...args].join(' ')} failed with exit code ${code}`,
-      code,
-    );
-  }
-  return stdout.trimEnd();
-}
-
-/** A tool's exit code and output; its error output goes to the terminal. */
-async function capture(
-  command: string,
-  args: string[],
-  env?: NodeJS.ProcessEnv,
-): Promise<{ code: number; stdout: string }> {
-  const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'inherit'], env });
-  let stdout = '';
-  child.stdout!.setEncoding('utf8').on('data', chunk => (stdout += chunk));
-  return { code: await ended(command, child), stdout };
+/** The progress line of a step: `▸` and the command, and where it runs outside the checkout. */
+function announce(command: string, args: string[], cwd?: string): void {
+  const where = cwd ? `  (in ${cwd})` : '';
+  progress(`${[command, ...args].join(' ')}${where}`);
 }
 
 type RunOptions = { cwd?: string; env?: NodeJS.ProcessEnv; stdio?: StdioOptions };
 
 /** A tool's exit code; it runs on the terminal unless told otherwise. */
 async function run(command: string, args: string[], options: RunOptions = {}): Promise<number> {
-  return ended(command, spawn(command, args, { stdio: 'inherit', ...options }));
-}
-
-/**
- * The exit code once the tool ended; a stop signal this process receives goes on to it and
- * stops the sync, with the code a shell gives a process the signal ended. A tool that is
- * missing stops the sync.
- */
-async function ended(command: string, child: ReturnType<typeof spawn>): Promise<number> {
-  let result: Awaited<ReturnType<typeof exitOf>>;
-  try {
-    result = await exitOf(child);
-  } catch (error) {
-    throw new Stop(`${command}: ${(error as Error).message}`);
-  }
-  if (result.signal) throw stoppedBy(result.signal);
-  return result.code;
-}
-
-/** The stop a signal makes, with the code a shell gives a process the signal ended. */
-function stoppedBy(signal: NodeJS.Signals): Stop {
-  return new Stop(`sync stopped by ${signal}`, 128 + constants.signals[signal]);
+  return ended('sync', command, spawn(command, args, { stdio: 'inherit', ...options }));
 }

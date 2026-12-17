@@ -21,9 +21,9 @@ Jedes Werkzeug, das das Repository braucht, und wofür.
 | :--- | :--- | :--- |
 | Node | 24, aus `.nvmrc` | führt Astro und die Skripte aus; jeder CI-Job, der baut oder testet, liest dieselbe Datei |
 | pnpm | 12.9.0, mit seinem sha512 in `package.json` gepinnt | `corepack enable` installiert genau dieses und prüft seinen Hash |
-| Docker | beliebig | jeder Testlauf nimmt seine Browser aus dem Playwright-Image; auf einem Mac über colima, das die Skripte starten, wenn kein Docker antwortet, aber nicht installieren |
-| GitHub CLI | angemeldet mit `gh auth login` | `pnpm run sync` liest damit CI von `main` |
-| git | mit `origin` auf GitHub | `pnpm run sync` liest das Repository aus `origin` |
+| Docker | beliebig | jeder Testlauf nimmt seine Browser aus dem Playwright-Image; auf einem Mac über colima, das die Skripte starten, wenn kein Docker antwortet, und wieder stoppen, wenn sie enden und kein anderer Container läuft, aber nicht installieren |
+| GitHub CLI | angemeldet mit `gh auth login` | `pnpm run sync` und `pnpm run ci:watch` lesen damit CI von `main` |
+| git | mit `origin` auf GitHub | `pnpm run sync` und `pnpm run ci:watch` lesen das Repository aus `origin` |
 | Google Chrome | in `/Applications` | rendert die Diagramme, siehe [`diagrams/README.md`](diagrams/README.md) |
 
 Die Installation führt kein Installationsskript einer Abhängigkeit aus außer denen von `esbuild`
@@ -142,20 +142,23 @@ Playwright-Image aus.
 | `pnpm run format`, `pnpm run format:check` | Prettier schreibt oder prüft jede Datei außer `.md`, `.mdx` und `pnpm-lock.yaml` |
 | `pnpm run sort` | sortiert `package.json` |
 | `pnpm run sync` | bringt deinen Checkout auf den Stand von GitHub, siehe [Veröffentlichen](#veröffentlichen) |
+| `pnpm run ci:watch` | verfolgt CI des Commits, den du gepusht hast, siehe [Veröffentlichen](#veröffentlichen) |
 
 ## Veröffentlichen
 
 Ein Post oder eine Änderung erreicht die Website, wenn du sie auf `main` pushst, und CI deployt ein
 grünes `main`. Nur ein Admin der Organisation honeyglass darf auf `main` pushen.
 
-In Claude Code führt `/sync` die drei Schritte unten der Reihe nach aus. Es hört beim ersten auf,
-der fehlschlägt, und zeigt das Ende seiner Ausgabe. Wo `commit_auto` aus lean-code fehlt,
+In Claude Code führt `/sync` die vier Schritte unten der Reihe nach aus und zeigt jede Zeile von
+`pnpm run sync` und `pnpm run ci:watch`, die mit `▸` beginnt, sobald sie kommt. Es hört beim ersten
+Schritt auf, der fehlschlägt, und zeigt das Ende seiner Ausgabe. Wo `commit_auto` aus lean-code fehlt,
 committet es jede geänderte Datei mit `git add --all`, ohne dessen Secret-Prüfung: sieh dir vorher
 `git status` an ([SECURITY.de.md](SECURITY.de.md#was-du-selbst-prüfst)). Von Hand:
 
 1. Committe auf `main`.
 2. `pnpm run sync`.
 3. `git push origin main`.
+4. `pnpm run ci:watch`, um den Deploy zu sehen.
 
 `pnpm run sync` bringt deinen Checkout vor dem Push auf den Stand von GitHub:
 
@@ -174,9 +177,31 @@ committet es jede geänderte Datei mit `git add --all`, ohne dessen Secret-Prüf
   Content- und die visuellen Tests. Nicht verfolgte Dateien und eine `.env` deines Checkouts
   erreichen diese Kopie nicht. Eine fehlgeschlagene Baseline nennt den Befehl, der sie übernimmt:
   führe ihn in deinem Checkout aus und committe.
+  Die letzte Zeile zählt die Tests jedes Projekts, etwa
+  `1 commit of your own on 86be8c8: content 12 passed, visual 46 passed; CI green`.
 
 Es stoppt beim ersten Schritt, der fehlschlägt, und korrigiert nichts. Es pusht, mergt und
 kommentiert nie und startet keinen Workflow. Es baut nur in seiner temporären Kopie: dein eigenes `dist/` bleibt, wie es war.
+Jeder Schritt beginnt mit einer Zeile, die mit `▸` anfängt, ebenso die Zeile, die nennt, wie viele
+Commits es von `origin/main` geholt hat. Beide Skripte schreiben diese Zeilen auch nach `.sync.log`
+im Wurzelverzeichnis des Repositorys, das git ignoriert und das jeder Lauf neu beginnt; `/sync`
+verfolgt diese Datei.
+
+`pnpm run ci:watch` verfolgt CI des neuesten Commits von `origin/main`, den du gerade gepusht hast.
+Es gibt eine Zeile aus, wenn es den Lauf findet, und eine, sobald ein Job endet, dann eine dieser:
+
+| Letzte Zeile | Exit-Code |
+| :--- | :--- |
+| `CI green and deployed: <run>` | 0 |
+| `CI red: <failed jobs>: <run>` | 1 |
+| `CI still running after 20 minutes: <run>` | 1 |
+
+Es fragt GitHub alle 15 Sekunden und liest nur: es holt nichts, pusht nichts und startet keinen
+Workflow.
+
+> [!WARNING]
+> Der Job `deploy` besteht auch, wenn ein neuerer Push auf `main` zuerst kam: dann deployt dieser
+> Push, und `ci:watch` sagt trotzdem `deployed`.
 
 ## Testen
 
@@ -195,7 +220,7 @@ Lauf endet. Ein Lauf nutzt nie einen Server, der schon läuft.
 | `baselines` | jede Seite hat ihre Screenshots; keine Baseline bleibt von einer Seite, die weg ist | keine |
 | `drafts-build` | nichts aus `src/drafts/` erreicht `dist/` | keine |
 | `drafts-dev` | `pnpm run dev` listet Entwürfe, und `hidden` wirkt | keine |
-| `tooling` | die Skripte: die Seitenliste des Watchers, die Server eines Laufs, `pnpm run sync` | keine |
+| `tooling` | die Skripte: die Seitenliste des Watchers, die Server eines Laufs, `pnpm run sync`, `pnpm run ci:watch` | keine |
 | `watcher` | `pnpm run test:watch` vom Veröffentlichen bis zu neuen Baselines, in einer Kopie des Repositorys; das langsamste | keine |
 
 `drafts-dev` schreibt während seines Laufs zwei Fixture-Entwürfe in dein `src/drafts/` und löscht
@@ -288,6 +313,7 @@ Test, der fehlschlägt, wenn ein Update oder eine Änderung es kaputt macht.
 | Jedes Bild in einem Post außer seinem `seo.image` öffnet sich in der Lightbox | `lightbox.spec.ts` |
 | `pnpm run test:watch` findet neue Seiten, fragt und schreibt bei `y` beide Baselines | `tooling.spec.ts`, `watcher.spec.ts` |
 | `pnpm run sync` stoppt außerhalb von `main`, bei rotem CI oder einem Konflikt, testet deine Commits und pusht nie | `sync.spec.ts` |
+| `pnpm run ci:watch` endet nur mit 0, wenn jeder Job, den der Deploy braucht, und der Deploy bestanden haben | `sync.spec.ts` |
 | Die Browser der Screenshot-Tests erreichen nur die Vorschau und kein Netzwerk | `visual.spec.ts`, `tooling.spec.ts` |
 
 ## Continuous Integration
@@ -374,6 +400,7 @@ Resources das eine Konto, das honey-glass enthält, nicht alle Konten.
 │   ├── list-failed-tests.ts           # CI: die fehlgeschlagenen Tests eines Jobs, für den Kommentar
 │   ├── sync.ts                        # pnpm run sync
 │   ├── test.ts                        # pnpm run test, mit der Frage nach einem Fehlschlag
+│   ├── watch-ci.ts                    # pnpm run ci:watch
 │   ├── watch-tests.ts                 # pnpm run test:watch
 │   └── lib/                           # Helfer der Skripte
 ├── src/

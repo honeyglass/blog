@@ -9,6 +9,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,18 +20,20 @@ import { test, expect } from '@playwright/test';
 import { repositoryOf } from '../scripts/lib/github.ts';
 
 /**
- * `pnpm run sync` (scripts/sync.ts), every branch of it, in scratch repositories.
+ * `pnpm run sync` (scripts/sync.ts) and `pnpm run ci:watch` (scripts/watch-ci.ts), every
+ * branch of them, in scratch repositories.
  *
  * `origin` is a bare repository that stands in for GitHub, `seed` pushes to it what GitHub
  * would get from elsewhere, and `checkout` is the person's checkout the sync runs in. The
  * checkout names origin as the person's does, `git@<ssh host alias>:honeyglass/blog`; a fake
  * ssh (GIT_SSH_COMMAND) carries git's fetch to the bare repository. Real git does the fetch
  * and the rebase. `gh` and `pnpm` are fakes on PATH: gh answers the two API calls from the
- * case's data and refuses any other call, pnpm writes down what it was asked to run.
- * Nothing reaches GitHub, and nothing is pushed.
+ * case's data, one answer per poll, and refuses any other call; pnpm writes down what it was
+ * asked to run. Nothing reaches GitHub, and nothing is pushed.
  */
 
 const syncScript = fileURLToPath(new URL('../scripts/sync.ts', import.meta.url));
+const watchScript = fileURLToPath(new URL('../scripts/watch-ci.ts', import.meta.url));
 
 /* The deploy needs format and test, and test needs build: build is needed through test. */
 const CI_YML = `jobs:
@@ -60,6 +63,8 @@ const GREEN = {
 };
 
 type Jobs = Record<string, string | null>;
+/** One answer of GitHub: the jobs, the run's status, and the runs of the push. */
+type Poll = { jobs: Jobs; status?: string; runs?: (typeof WORKFLOW_RUN)[] };
 
 /** Git without the machine's config, so no signing, hook path or autostash of this machine applies. */
 const GIT_ENV = {
@@ -77,8 +82,10 @@ const ORIGIN_URL = 'git@id_rsa_example:honeyglass/blog';
 const REPOS = 'repos/honeyglass/blog';
 
 /*
- * Answers `gh api --hostname github.com <path>` alone. Like gh, it keeps colours in a pipe
- * when CLICOLOR_FORCE is anything but 0 or GH_FORCE_TTY is set.
+ * Answers `gh api --hostname github.com <path>` alone. Each path has one answer per poll: the
+ * poll is the count of the requests for workflow runs so far, and the last answer stays.
+ * Like gh, it keeps colours in a pipe when CLICOLOR_FORCE is anything but 0 or GH_FORCE_TTY
+ * is set.
  */
 const FAKE_GH = `#!${process.execPath}
 const fs = require('node:fs');
@@ -87,7 +94,9 @@ fs.appendFileSync(process.env.FAKE_LOG, 'gh ' + args.join(' ') + '\\n');
 const fake = JSON.parse(fs.readFileSync(process.env.FAKE_GH, 'utf8'));
 if (fake.error) { console.error(fake.error); process.exit(4); }
 const named = args.length === 4 && args[0] === 'api' && args[1] === '--hostname' && args[2] === 'github.com';
-const answer = named ? fake.answers[args[3]] : undefined;
+const polls = fs.readFileSync(process.env.FAKE_LOG, 'utf8').split('\\n').filter(line => line.includes('/actions/runs?')).length;
+const answers = named ? fake.answers[args[3]] : undefined;
+const answer = answers && answers[Math.min(polls, answers.length) - 1];
 if (!answer) { console.error('fake gh: unexpected call: ' + args.join(' ')); process.exit(1); }
 const colours = (process.env.CLICOLOR_FORCE && process.env.CLICOLOR_FORCE !== '0') || process.env.GH_FORCE_TTY;
 const text = JSON.stringify(answer);
@@ -97,7 +106,8 @@ process.stdout.write(colours ? '\\x1b[1;38m' + text + '\\x1b[m' : text);
 /* FAKE_PNPM_WAIT names a call that runs until a signal comes, and writes the signal down. */
 /*
  * Writes down each call, with " (worktree)" when it runs outside the checkout. The test
- * call also writes FAKE_TREE: where it ran, its files and README.md, as the tests see them.
+ * call also writes FAKE_TREE: where it ran, its files and README.md, as the tests see them,
+ * and where Playwright would write its JSON report; FAKE_REPORT, when set, is that report.
  */
 const FAKE_PNPM = `#!${process.execPath}
 const fs = require('node:fs');
@@ -109,7 +119,12 @@ fs.appendFileSync(process.env.FAKE_LOG, 'pnpm ' + call + where + '\\n');
 if (call.startsWith('run test ')) {
   const files = fs.readdirSync(here, { recursive: true }).filter(f => !f.startsWith('.git' + path.sep) && f !== '.git');
   const readme = fs.readFileSync(path.join(here, 'README.md'), 'utf8');
-  fs.writeFileSync(process.env.FAKE_TREE, JSON.stringify({ dir: here, files: files.sort(), readme }));
+  const report = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE;
+  fs.writeFileSync(process.env.FAKE_TREE, JSON.stringify({ dir: here, files: files.sort(), readme, report }));
+  if (process.env.FAKE_REPORT) {
+    fs.mkdirSync(path.dirname(report), { recursive: true });
+    fs.writeFileSync(report, process.env.FAKE_REPORT);
+  }
 }
 if (call === process.env.FAKE_PNPM_WAIT) {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT']) {
@@ -169,7 +184,9 @@ class Scratch {
 
     this.git(this.dir, 'init', '--quiet', '--bare', '--initial-branch=main', this.origin);
     this.git(this.dir, 'clone', '--quiet', this.origin, this.seed);
+    // .sync.log is ignored as in the repository, so no commit of a test takes it in.
     this.commit(this.seed, {
+      '.gitignore': '.sync.log\n',
       '.github/workflows/ci.yml': CI_YML,
       'pnpm-lock.yaml': 'lockfileVersion: 1\n',
       'README.md': 'first line\n',
@@ -215,25 +232,34 @@ class Scratch {
    * What GitHub answers for origin/main's head: one run of ci.yml for its push (none when
    * `runs` is empty) whose jobs end as given; `null` is a job still running.
    */
-  github(jobs: Jobs, { status = 'completed', runs = [WORKFLOW_RUN] } = {}) {
+  github(jobs: Jobs, options: Omit<Poll, 'jobs'> = {}) {
+    this.githubPolls([{ jobs, ...options }]);
+  }
+
+  /** What GitHub answers on each poll in turn, as `github` takes it; the last one stays. */
+  githubPolls(polls: Poll[]) {
     const sha = this.git(this.origin, 'rev-parse', 'main');
-    const checkRuns = Object.entries(jobs).map(([name, conclusion]) => ({
-      name,
-      status: conclusion === null ? 'in_progress' : 'completed',
-      conclusion,
-      app: { slug: 'github-actions' },
-    }));
-    const workflowRuns = runs.map(run => ({ ...run, head_sha: sha, status }));
+    const answers = polls.map(({ jobs, status = 'completed', runs = [WORKFLOW_RUN] }) => {
+      const checkRuns = Object.entries(jobs).map(([name, conclusion]) => ({
+        name,
+        status: conclusion === null ? 'in_progress' : 'completed',
+        conclusion,
+        app: { slug: 'github-actions' },
+      }));
+      const workflowRuns = runs.map(run => ({ ...run, head_sha: sha, status }));
+      return {
+        runs: { total_count: workflowRuns.length, workflow_runs: workflowRuns },
+        checks: { total_count: checkRuns.length, check_runs: checkRuns },
+      };
+    });
     writeFileSync(
       this.ghData,
       JSON.stringify({
         answers: {
-          [`${REPOS}/actions/runs?head_sha=${sha}&event=push&branch=main&per_page=100`]: {
-            total_count: workflowRuns.length,
-            workflow_runs: workflowRuns,
-          },
+          [`${REPOS}/actions/runs?head_sha=${sha}&event=push&branch=main&per_page=100`]:
+            answers.map(answer => answer.runs),
           [`${REPOS}/check-suites/${WORKFLOW_RUN.check_suite_id}/check-runs?filter=latest&per_page=100`]:
-            { total_count: checkRuns.length, check_runs: checkRuns },
+            answers.map(answer => answer.checks),
         },
       }),
     );
@@ -254,8 +280,8 @@ class Scratch {
     };
   }
 
-  /** What the test step saw: where it ran, its files and README.md. */
-  testedTree(): { dir: string; files: string[]; readme: string } {
+  /** What the test step saw: where it ran, its files, README.md and the report's path. */
+  testedTree(): { dir: string; files: string[]; readme: string; report: string } {
     return JSON.parse(readFileSync(this.treeFile, 'utf8'));
   }
 
@@ -272,9 +298,18 @@ class Scratch {
 
   /** Runs the sync; its output and error output land in one file, in the order a terminal shows them. */
   sync(env: Record<string, string> = {}) {
+    return this.runScript(syncScript, env);
+  }
+
+  /** Runs ci:watch, polling every 10 ms, as `sync` runs the sync. */
+  watch(env: Record<string, string> = {}) {
+    return this.runScript(watchScript, { WATCH_CI_POLL_MS: '10', ...env });
+  }
+
+  runScript(script: string, env: Record<string, string>) {
     const outputFile = join(this.dir, 'output.txt');
     const fd = openSync(outputFile, 'w');
-    const result = spawnSync(process.execPath, [syncScript], {
+    const result = spawnSync(process.execPath, [script], {
       cwd: this.checkout,
       env: this.syncEnv(env),
       stdio: ['ignore', fd, fd],
@@ -318,12 +353,33 @@ const WORKFLOW_RUN = {
   check_suite_id: 22,
 };
 
-const TEST = 'pnpm run test --project=content --project=visual --update-snapshots=none';
+const TEST =
+  'pnpm run test --project=content --project=visual --update-snapshots=none --add-reporter=json';
 const IN_WORKTREE = ' (worktree)';
 /** What the sync runs for commits of its own, each in the temporary worktree. */
 const AT_HEAD = ['pnpm install --frozen-lockfile', 'pnpm run build:only', TEST].map(
   call => call + IN_WORKTREE,
 );
+
+/**
+ * Playwright's JSON report of tests with the given statuses per project, nested as
+ * Playwright nests them: a file's suite, and a describe block inside it.
+ */
+function playwrightReport(statuses: Record<string, string[]>): string {
+  const specs = (project: string) =>
+    statuses[project].map(status => ({ tests: [{ projectName: project, status }] }));
+  const [first, ...others] = Object.keys(statuses);
+  return JSON.stringify({
+    suites: [
+      { title: 'a.spec.ts', specs: specs(first), suites: [] },
+      ...others.map(project => ({
+        title: `${project}.spec.ts`,
+        specs: [],
+        suites: [{ title: 'describe', specs: specs(project) }],
+      })),
+    ],
+  });
+}
 
 let scratch: Scratch;
 test.beforeEach(() => {
@@ -441,7 +497,7 @@ test.describe('CI of origin/main', () => {
   test('an answer of GitHub that is not complete stops the sync', () => {
     scratch.github(GREEN);
     const data = JSON.parse(readFileSync(scratch.ghData, 'utf8'));
-    for (const answer of Object.values(data.answers) as { total_count: number }[]) {
+    for (const [answer] of Object.values(data.answers) as { total_count: number }[][]) {
       answer.total_count += 100;
     }
     writeFileSync(scratch.ghData, JSON.stringify(data));
@@ -492,7 +548,7 @@ test.describe('before it touches anything', () => {
 
 test.describe('the tested tree is HEAD', () => {
   test('untracked, locally excluded and ignored files of the checkout do not reach it', () => {
-    scratch.push({ '.gitignore': '.env\n' });
+    scratch.push({ '.gitignore': '.sync.log\n.env\n' });
     scratch.github(GREEN);
     scratch.commit(scratch.checkout, { 'article.md': 'mine\n' });
     mkdirSync(join(scratch.checkout, 'src/drafts/new'), { recursive: true });
@@ -627,31 +683,77 @@ test.describe('the checkout', () => {
 });
 
 test.describe('commits of your own', () => {
-  test('are rebased, built and tested with content and visual', () => {
+  test('are rebased, built and tested, and the last line counts the tests per project', () => {
     const upstream = scratch.push({ 'README.md': 'first line\nfrom GitHub\n' });
     scratch.github(GREEN);
     scratch.commit(scratch.checkout, { 'article.md': 'mine\n' });
-    const { code, lastLine, calls } = scratch.sync();
+    const { code, lastLine, calls } = scratch.sync({
+      FAKE_REPORT: playwrightReport({
+        visual: ['expected', 'flaky', 'expected', 'skipped'],
+        content: ['expected', 'expected'],
+      }),
+    });
     expect(code).toBe(0);
     expect(scratch.git(scratch.checkout, 'rev-parse', 'HEAD~1')).toBe(upstream);
     expect(calls.filter(call => call.startsWith('pnpm'))).toEqual(AT_HEAD);
     expect(lastLine).toBe(
-      `1 commit of your own on ${upstream.slice(0, 7)}: content and visual passed; CI green`,
+      `1 commit of your own on ${upstream.slice(0, 7)}: content 2 passed, visual 3 passed, 1 skipped; CI green`,
     );
+    // The report lies in the temporary worktree, which is gone with it.
+    const { dir, report } = scratch.testedTree();
+    // The tested tree names the worktree as the system resolves it: /private/var on a Mac.
+    const resolved = report.replace(tmpdir(), realpathSync(tmpdir()));
+    expect(resolved).toBe(join(dir, 'test-results', 'report.json'));
+    expect(existsSync(report)).toBe(false);
   });
 
-  test('a red test ends the sync with the test exit code', () => {
+  test('a red test ends the sync with the test exit code and the counts', () => {
     const upstream = scratch.push({ 'README.md': 'first line\nfrom GitHub\n' });
     scratch.github({ ...GREEN, 'test (content)': null }, { status: 'in_progress' });
     scratch.commit(scratch.checkout, { 'article.md': 'mine\n' });
     scratch.commit(scratch.checkout, { 'article.md': 'mine, longer\n' });
     const { code, lastLine } = scratch.sync({
       FAKE_PNPM_EXIT: JSON.stringify({ [TEST.slice('pnpm '.length)]: 1 }),
+      FAKE_REPORT: playwrightReport({
+        content: ['expected'],
+        visual: ['unexpected', 'expected', 'unexpected'],
+      }),
     });
     expect(code).toBe(1);
     expect(lastLine).toBe(
-      `2 commits of your own on ${upstream.slice(0, 7)}: content and visual failed with exit code 1; CI running`,
+      `2 commits of your own on ${upstream.slice(0, 7)}: content and visual failed with exit code 1 (content 1 passed, visual 1 passed, 2 failed); CI running`,
     );
+  });
+
+  test('a red test without a report: the last line names the exit code alone', () => {
+    const upstream = scratch.push({ 'README.md': 'first line\nfrom GitHub\n' });
+    scratch.github(GREEN);
+    scratch.commit(scratch.checkout, { 'article.md': 'mine\n' });
+    const { code, lastLine } = scratch.sync({
+      FAKE_PNPM_EXIT: JSON.stringify({ [TEST.slice('pnpm '.length)]: 1 }),
+    });
+    expect(code).toBe(1);
+    expect(lastLine).toBe(
+      `1 commit of your own on ${upstream.slice(0, 7)}: content and visual failed with exit code 1; CI green`,
+    );
+  });
+
+  test('a report of an unknown shape stops the sync and leaves no worktree', () => {
+    scratch.github(GREEN);
+    scratch.commit(scratch.checkout, { 'article.md': 'mine\n' });
+    const reports = {
+      '{"suites":[{"specs":[{"tests":[{"projectName":"visual","status":"passed"}]}]}]}':
+        'The test report holds a test of an unknown shape.',
+      '{"suites":[{"title":"a.spec.ts"}]}': 'The test report holds a suite of an unknown shape.',
+      '{"suites":{}}': 'The test report has no list of suites.',
+      'not JSON': 'is no JSON.',
+    };
+    for (const [report, message] of Object.entries(reports)) {
+      const { code, output } = scratch.sync({ FAKE_REPORT: report });
+      expect(code, report).toBe(1);
+      expect(output, report).toContain(message);
+      expect(scratch.worktrees()).toHaveLength(1);
+    }
   });
 
   test('a failed build stops before the tests', () => {
@@ -679,6 +781,143 @@ test.describe('commits of your own', () => {
         /^gh api --hostname github\.com repos\/honeyglass\/blog\/check-suites\/22\/check-runs\?/,
       ),
     ]);
+  });
+});
+
+test.describe('progress', () => {
+  test('each step starts with a ▸ line, and the commits pulled from origin/main are named', () => {
+    scratch.push({ 'pnpm-lock.yaml': 'lockfileVersion: 2\n' });
+    const upstream = scratch.push({ 'README.md': 'first line\nfrom GitHub\n' });
+    scratch.github(GREEN);
+    scratch.commit(scratch.checkout, { 'article.md': 'mine\n' });
+    const { code, output } = scratch.sync();
+    expect(code).toBe(0);
+    const worktree = output.match(/\(in (\S+)\)/)?.[1];
+    const steps = output
+      .split('\n')
+      .filter(line => line.startsWith('▸ '))
+      .map(line => line.replaceAll(worktree!, '<worktree>'));
+    expect(steps).toEqual([
+      '▸ git fetch origin',
+      `▸ CI of origin/main (${upstream.slice(0, 7)}) in honeyglass/blog`,
+      `▸ git rebase --no-autostash --fork-point --onto ${upstream} origin/main`,
+      '▸ pulled 2 commits from origin/main',
+      '▸ pnpm install --frozen-lockfile',
+      '▸ git worktree add --detach <worktree> HEAD',
+      '▸ pnpm install --frozen-lockfile  (in <worktree>)',
+      '▸ pnpm run build:only  (in <worktree>)',
+      `▸ ${TEST}  (in <worktree>)`,
+    ]);
+    // The same lines, without colours, go to .sync.log, which /sync follows.
+    const log = join(scratch.checkout, '.sync.log');
+    expect(readFileSync(log, 'utf8').replaceAll(worktree!, '<worktree>')).toBe(
+      steps.join('\n') + '\n',
+    );
+
+    // Nothing new on origin/main: no line about pulled commits, and a new .sync.log, which a
+    // `tail -F` reopens from its start, with this run's lines alone.
+    const before = statSync(log).ino;
+    const again = scratch.sync();
+    expect(again.code).toBe(0);
+    expect(again.output).not.toContain('▸ pulled');
+    expect(statSync(log).ino).not.toBe(before);
+    const lines = again.output.split('\n').filter(line => line.startsWith('▸ '));
+    expect(readFileSync(log, 'utf8')).toBe(lines.join('\n') + '\n');
+    expect(lines).not.toContain('▸ pnpm install --frozen-lockfile');
+  });
+
+  test('one commit pulled is named in the singular', () => {
+    scratch.push({ 'README.md': 'first line\nfrom GitHub\n' });
+    scratch.github(GREEN);
+    const { code, output } = scratch.sync();
+    expect(code).toBe(0);
+    expect(output).toContain('▸ pulled 1 commit from origin/main\n');
+  });
+});
+
+test.describe('pnpm run ci:watch', () => {
+  test('green and deployed: names the run and each job as it completes, and ends with 0', () => {
+    const sha = scratch.push({ 'README.md': 'first line\npushed\n' });
+    scratch.git(scratch.checkout, 'fetch', '--quiet', 'origin');
+    scratch.githubPolls([
+      { jobs: {}, runs: [] },
+      { jobs: { format: 'success', build: null }, status: 'in_progress' },
+      {
+        jobs: { format: 'success', build: 'success', 'test (visual)': null },
+        status: 'in_progress',
+      },
+      { jobs: GREEN },
+    ]);
+    // A .sync.log of an earlier run, which ci:watch replaces with its own lines.
+    writeFileSync(join(scratch.checkout, '.sync.log'), '▸ pnpm run sync of before\n');
+    const { code, output, calls } = scratch.watch();
+    expect(code).toBe(0);
+    const progress = output.split('\n').filter(line => line.startsWith('▸ '));
+    expect(readFileSync(join(scratch.checkout, '.sync.log'), 'utf8')).toBe(
+      progress.join('\n') + '\n',
+    );
+    expect(output.trim().split('\n')).toEqual([
+      `▸ CI of origin/main (${sha.slice(0, 7)}): ${WORKFLOW_RUN.html_url}`,
+      '▸ format: success',
+      '▸ build: success',
+      '▸ test (visual): success',
+      '▸ test (content): success',
+      '▸ local-tooling: success',
+      '▸ deploy-dry-run: success',
+      '▸ Deploy honey.glass: success',
+      `CI green and deployed: ${WORKFLOW_RUN.html_url}`,
+    ]);
+    // It only reads: a GET of github.com for each call, and no other tool.
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) {
+      expect(call).toMatch(/^gh api --hostname github\.com repos\/honeyglass\/blog\//);
+    }
+  });
+
+  test('a red job the deploy does not need is named in the green line', () => {
+    scratch.github({ ...GREEN, 'local-tooling': 'failure' });
+    const { code, lastLine } = scratch.watch();
+    expect(code).toBe(0);
+    expect(lastLine).toBe(
+      `CI green and deployed (red, not needed: local-tooling (failure)): ${WORKFLOW_RUN.html_url}`,
+    );
+  });
+
+  test('red: names the failed jobs as soon as one the deploy needs failed, and ends with 1', () => {
+    scratch.githubPolls([
+      { jobs: { format: null, build: null }, status: 'in_progress' },
+      { jobs: { format: 'failure', build: null }, status: 'in_progress' },
+    ]);
+    const { code, output, lastLine } = scratch.watch();
+    expect(code).toBe(1);
+    expect(output).toContain('▸ format: failure\n');
+    expect(lastLine).toBe(`CI red: format (failure): ${WORKFLOW_RUN.html_url}`);
+  });
+
+  test('a failed deploy is red', () => {
+    scratch.github({ ...GREEN, 'Deploy honey.glass': 'failure' });
+    const { code, lastLine } = scratch.watch();
+    expect(code).toBe(1);
+    expect(lastLine).toBe(`CI red: Deploy honey.glass (failure): ${WORKFLOW_RUN.html_url}`);
+  });
+
+  test('still running when the time is up: ends with 1, with or without a run', () => {
+    const sha = scratch.head();
+    scratch.github({ format: 'success', build: null }, { status: 'in_progress' });
+    const running = scratch.watch({ WATCH_CI_TIMEOUT_MS: '100' });
+    expect(running.code).toBe(1);
+    expect(running.lastLine).toMatch(
+      new RegExp(`^CI still running after .* minutes: ${WORKFLOW_RUN.html_url}$`),
+    );
+
+    scratch.github({}, { runs: [] });
+    const none = scratch.watch({ WATCH_CI_TIMEOUT_MS: '100' });
+    expect(none.code).toBe(1);
+    expect(none.lastLine).toMatch(
+      new RegExp(
+        `^CI still running after .* minutes: GitHub has no run of ${sha.slice(0, 7)} yet$`,
+      ),
+    );
   });
 });
 

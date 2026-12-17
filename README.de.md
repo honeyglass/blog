@@ -9,8 +9,8 @@ Diese Seite bringt dich von einem frischen Klon zu einem veröffentlichten Post.
 in [REFERENCE.de.md](REFERENCE.de.md).
 
 **Veröffentliche mit `/sync`.** In einer Claude-Code-Session in diesem Repository committet `/sync`
-deine Änderungen, führt `pnpm run sync` aus und pusht `main`, sodass CI deployt. Nur du startest
-es, nie Claude von sich aus. Ohne Claude Code machst du dieselben drei Schritte von Hand
+deine Änderungen, führt `pnpm run sync` aus, pusht `main` und verfolgt CI, bis es deployt. Nur du
+startest es, nie Claude von sich aus. Ohne Claude Code machst du dieselben vier Schritte von Hand
 ([Veröffentlichen](REFERENCE.de.md#veröffentlichen)).
 
 ## Ein Beispiel: einen Post veröffentlichen
@@ -48,7 +48,8 @@ Build, die Baselines und die Website sehen es nie. `.gitignore` hält den Ordner
 5. **Deployen**: CI führt jede Prüfung erneut aus; sobald format, lint, typecheck, build und test
    bestanden haben, geht der neueste Commit von `main` auf Cloudflare Pages.
 
-`/sync` führt die Schritte 3 und 4 für dich aus, nachdem es deine Änderungen committet hat.
+`/sync` führt die Schritte 3 und 4 für dich aus, nachdem es deine Änderungen committet hat, und
+verfolgt Schritt 5 mit `pnpm run ci:watch`.
 
 Dependabot schlägt jeden Sonntag npm-Updates und einmal im Monat Action-Updates vor. Ein Patch- oder
 Minor-Update von npm, das jede Prüfung besteht, wird automatisch gemergt und deployt; der Rest wartet
@@ -60,8 +61,9 @@ auf dich, siehe [Dependabot](REFERENCE.de.md#dependabot).
 2. pnpm, wie `package.json` es mit seinem Hash pinnt: `corepack enable`.
 3. Docker, weil jeder Testlauf seine Browser aus dem Playwright-Image nimmt. Auf einem Mac
    installiere [colima](https://github.com/abiosoft/colima) und die Docker-CLI
-   (`brew install colima docker`); die Skripte starten colima, wenn kein Docker antwortet.
-4. Die GitHub CLI, angemeldet, für `pnpm run sync`: `gh auth login`.
+   (`brew install colima docker`); die Skripte starten colima, wenn kein Docker antwortet, und
+   stoppen es wieder, wenn sie enden und kein anderer Container läuft.
+4. Die GitHub CLI, angemeldet, für `pnpm run sync` und `pnpm run ci:watch`: `gh auth login`.
 5. `pnpm install --frozen-lockfile`, dann liefert `pnpm run dev` die Seite unter
    <http://localhost:4321> aus.
 
@@ -76,7 +78,8 @@ Mehr zu jedem Punkt: [Voraussetzungen](REFERENCE.de.md#voraussetzungen).
 | `pnpm run test:watch` | führt die Content-Tests bei jeder Änderung aus und bietet Baselines für neue Seiten an |
 | `pnpm run test` | jeder Test gegen `dist/`, und bietet an, geänderte Baselines zu übernehmen |
 | `pnpm run sync` | prüft CI von `main`, setzt deine Commits oben auf und führt die Content- und visuellen Tests auf ihnen aus |
-| `/sync` in Claude Code | committet, führt `pnpm run sync` aus und pusht `main` |
+| `pnpm run ci:watch` | verfolgt CI des Commits, den du gepusht hast, bis er deployt oder rot ist |
+| `/sync` in Claude Code | committet, führt `pnpm run sync` aus, pusht `main` und führt `pnpm run ci:watch` aus |
 
 Jeder Befehl, auch die Update-Skripte: [Befehle](REFERENCE.de.md#befehle).
 

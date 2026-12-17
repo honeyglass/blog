@@ -18,6 +18,9 @@ pnpm-debug.log*
 .env
 .env.production
 
+# the progress lines of pnpm run sync and ci:watch, which /sync follows
+.sync.log
+
 # macOS-specific files
 .DS_Store
 /test-results/

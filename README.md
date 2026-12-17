@@ -8,8 +8,8 @@ This page gets you from a fresh clone to a published post. Every detail stands i
 [REFERENCE.md](REFERENCE.md).
 
 **Publish with `/sync`.** In a Claude Code session in this repository, `/sync` commits your
-changes, runs `pnpm run sync` and pushes `main`, so CI deploys it. Only you start it, never Claude
-on its own. Without Claude Code you run the same three steps by hand
+changes, runs `pnpm run sync`, pushes `main` and follows CI until it deploys it. Only you start
+it, never Claude on its own. Without Claude Code you run the same four steps by hand
 ([Publishing](REFERENCE.md#publishing)).
 
 ## An example: publish a post
@@ -43,7 +43,8 @@ build, the baselines and the website never see it. `.gitignore` keeps the folder
 5. **Deploy**: CI runs every check again; once format, lint, typecheck, build and test passed, the
    newest commit of `main` goes to Cloudflare Pages.
 
-`/sync` runs steps 3 and 4 for you, after it committed your changes.
+`/sync` runs steps 3 and 4 for you, after it committed your changes, and follows step 5 with
+`pnpm run ci:watch`.
 
 Dependabot proposes npm updates every Sunday and action updates once a month. A patch or minor npm
 update that passes every check merges automatically and deploys; the rest waits for you, see
@@ -55,8 +56,9 @@ update that passes every check merges automatically and deploys; the rest waits 
 2. pnpm, as `package.json` pins it with its hash: `corepack enable`.
 3. Docker, as every test run takes its browsers from the Playwright image. On a Mac install
    [colima](https://github.com/abiosoft/colima) and the Docker CLI (`brew install colima docker`);
-   the scripts start colima when no Docker answers.
-4. The GitHub CLI, logged in, for `pnpm run sync`: `gh auth login`.
+   the scripts start colima when no Docker answers, and stop it again when they end and no other
+   container runs.
+4. The GitHub CLI, logged in, for `pnpm run sync` and `pnpm run ci:watch`: `gh auth login`.
 5. `pnpm install --frozen-lockfile`, then `pnpm run dev` serves the site on
    <http://localhost:4321>.
 
@@ -71,7 +73,8 @@ More on each one: [Requirements](REFERENCE.md#requirements).
 | `pnpm run test:watch` | runs the content tests on every change and offers baselines for new pages |
 | `pnpm run test` | every test against `dist/`, and offers to accept changed baselines |
 | `pnpm run sync` | checks CI of `main`, puts your commits on top and runs the content and visual tests on them |
-| `/sync` in Claude Code | commits, runs `pnpm run sync` and pushes `main` |
+| `pnpm run ci:watch` | follows CI of the commit you pushed until it is deployed or red |
+| `/sync` in Claude Code | commits, runs `pnpm run sync`, pushes `main` and runs `pnpm run ci:watch` |
 
 Every command, the update scripts included: [Commands](REFERENCE.md#commands).
 

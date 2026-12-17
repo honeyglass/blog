@@ -21,9 +21,9 @@ Each tool the repository needs, and why.
 | :--- | :--- | :--- |
 | Node | 24, from `.nvmrc` | runs Astro and the scripts; every CI job that builds or tests reads the same file |
 | pnpm | 12.9.0, pinned with its sha512 in `package.json` | `corepack enable` installs exactly this one and checks its hash |
-| Docker | any | every test run takes its browsers from the Playwright image; on a Mac through colima, which the scripts start when no Docker answers, but do not install |
-| GitHub CLI | logged in with `gh auth login` | `pnpm run sync` reads CI of `main` with it |
-| git | with `origin` on GitHub | `pnpm run sync` reads the repository from `origin` |
+| Docker | any | every test run takes its browsers from the Playwright image; on a Mac through colima, which the scripts start when no Docker answers and stop again when they end and no other container runs, but do not install |
+| GitHub CLI | logged in with `gh auth login` | `pnpm run sync` and `pnpm run ci:watch` read CI of `main` with it |
+| git | with `origin` on GitHub | `pnpm run sync` and `pnpm run ci:watch` read the repository from `origin` |
 | Google Chrome | in `/Applications` | renders the diagrams, see [`diagrams/README.md`](diagrams/README.md) |
 
 The install runs no install script of a dependency but those of `esbuild` and `sharp`, and
@@ -140,20 +140,23 @@ Playwright image.
 | `pnpm run format`, `pnpm run format:check` | Prettier writes or checks every file but `.md`, `.mdx` and `pnpm-lock.yaml` |
 | `pnpm run sort` | sorts `package.json` |
 | `pnpm run sync` | brings your checkout in step with GitHub, see [Publishing](#publishing) |
+| `pnpm run ci:watch` | follows CI of the commit you pushed, see [Publishing](#publishing) |
 
 ## Publishing
 
 A post or a change reaches the website when you push it to `main`, and CI deploys a green `main`.
 Only an admin of the organization honeyglass may push to `main`.
 
-In Claude Code, `/sync` runs the three steps below in order. It stops at the first that fails and
-shows the end of its output. Where lean-code's `commit_auto` is missing, it commits every changed
+In Claude Code, `/sync` runs the four steps below in order and shows each line of
+`pnpm run sync` and `pnpm run ci:watch` that starts with `▸` as it comes. It stops at the first
+step that fails and shows the end of its output. Where lean-code's `commit_auto` is missing, it commits every changed
 file with `git add --all`, without its secret check: look at `git status` first
 ([SECURITY.md](SECURITY.md#what-you-check-yourself)). By hand:
 
 1. Commit on `main`.
 2. `pnpm run sync`.
 3. `git push origin main`.
+4. `pnpm run ci:watch`, to see the deploy.
 
 `pnpm run sync` brings your checkout in step with GitHub before the push:
 
@@ -169,10 +172,31 @@ file with `git add --all`, without its secret check: look at `git status` first
 - With commits of your own it builds and tests them in a temporary copy of the repository: the
   content and visual tests. Untracked files and a `.env` of your checkout do not reach that copy.
   A failed baseline names the command that accepts it: run it in your checkout and commit.
+  The last line counts the tests of each project, such as
+  `1 commit of your own on 86be8c8: content 12 passed, visual 46 passed; CI green`.
 
 It stops at the first step that fails and fixes nothing. It never pushes, merges, comments or
 starts a workflow.
 It builds only inside its temporary copy: your own `dist/` stays as it was.
+Each step starts with a line that begins with `▸`, and so does the line that names how many
+commits it pulled from `origin/main`. Both scripts also write these lines to `.sync.log` in the
+repository root, which git ignores and each run starts anew; `/sync` follows that file.
+
+`pnpm run ci:watch` follows CI of the newest commit of `origin/main`, the one you just pushed. It
+prints a line when it finds the run and one each time a job ends, then one of these:
+
+| Last line | Exit code |
+| :--- | :--- |
+| `CI green and deployed: <run>` | 0 |
+| `CI red: <failed jobs>: <run>` | 1 |
+| `CI still running after 20 minutes: <run>` | 1 |
+
+It asks GitHub every 15 seconds and only reads: it fetches nothing, pushes nothing and starts no
+workflow.
+
+> [!WARNING]
+> The job `deploy` also succeeds when a newer push to `main` came first: then that push deploys,
+> and `ci:watch` still says `deployed`.
 
 ## Testing
 
@@ -190,7 +214,7 @@ never uses a server that is already running.
 | `baselines` | every page has its screenshots; no baseline is left of a page that is gone | none |
 | `drafts-build` | nothing of `src/drafts/` reaches `dist/` | none |
 | `drafts-dev` | `pnpm run dev` lists drafts, and `hidden` works | none |
-| `tooling` | the scripts: the watcher's page list, the servers of a run, `pnpm run sync` | none |
+| `tooling` | the scripts: the watcher's page list, the servers of a run, `pnpm run sync`, `pnpm run ci:watch` | none |
 | `watcher` | `pnpm run test:watch` from publish to new baselines, in a copy of the repository; the slowest | none |
 
 `drafts-dev` writes two fixture drafts into your `src/drafts/` while it runs and deletes them at
@@ -278,6 +302,7 @@ that fails when an update or an edit breaks it.
 | Every image in a post but its `seo.image` opens in the lightbox | `lightbox.spec.ts` |
 | `pnpm run test:watch` finds new pages, asks, and writes both baselines on `y` | `tooling.spec.ts`, `watcher.spec.ts` |
 | `pnpm run sync` stops off `main`, on red CI or a conflict, tests your commits and never pushes | `sync.spec.ts` |
+| `pnpm run ci:watch` ends with 0 only once every job the deploy needs and the deploy succeeded | `sync.spec.ts` |
 | The browsers of the screenshot tests reach only the preview, and no network | `visual.spec.ts`, `tooling.spec.ts` |
 
 ## Continuous integration
@@ -362,6 +387,7 @@ Account Resources the one account that holds honey-glass, not all accounts.
 │   ├── list-failed-tests.ts           # CI: the failed tests of a job, for the comment
 │   ├── sync.ts                        # pnpm run sync
 │   ├── test.ts                        # pnpm run test, with the question after a failure
+│   ├── watch-ci.ts                    # pnpm run ci:watch
 │   ├── watch-tests.ts                 # pnpm run test:watch
 │   └── lib/                           # helpers of the scripts
 ├── src/

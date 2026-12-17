@@ -8,6 +8,7 @@
     "astro": "astro",
     "build": "astro build && node scripts/browser-server.ts playwright test --project=content --update-snapshots=missing",
     "build:only": "astro build",
+    "ci:watch": "node scripts/watch-ci.ts",
     "dev": "astro dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

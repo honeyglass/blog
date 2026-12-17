@@ -32,8 +32,9 @@ token and the id of the Cloudflare account.
 | Every job that runs npm code can only read; the job `comment`, which can write a pull request comment, runs no npm code, takes its script from the pull request's base commit and checks the shape of every value it posts | code of a pull request from a fork or from Dependabot that writes with the token, and a test report that turns into a link or a mention | `ci.yml`, `.github/scripts/comment-failed-tests.cjs` |
 | No job restores a cache | a package store or image another run saved | `ci.yml` |
 | The tests and the deploy take the build by its id, not by its name | a build that a later job replaced | `ci.yml` |
-| `pnpm run sync` goes on only when every job the deploy needs succeeded on `main` or is still running, tests your own commits in a fresh checkout, and never pushes | a push onto a red `main`, and a test that passes only with a file of your checkout | `scripts/sync.ts` |
-| Only you start `/sync`, which commits, runs `pnpm run sync` and pushes `main` without asking | a session that a README or a web page tricked into pushing in your name; the ruleset of `main` cannot tell who started a push with your credentials | `.claude/skills/sync/SKILL.md` |
+| `pnpm run sync` goes on only when every job the deploy needs succeeded on `main` or is still running, tests your own commits in a fresh checkout, and never pushes | a push onto a red `main`, and a test that passes only with a file of your checkout | `scripts/sync.ts`, `scripts/lib/ci.ts` |
+| `pnpm run ci:watch` only reads: it fetches nothing, pushes nothing, and asks GitHub only with GET | a watch after the push that changes the repository or GitHub, since `/sync` runs it without asking | `scripts/watch-ci.ts`, `scripts/lib/ci.ts` |
+| Only you start `/sync`, which commits, runs `pnpm run sync`, pushes `main` and runs `pnpm run ci:watch` without asking, and follows their output with the Monitor tool; `tail` is allowed only on `.sync.log`, the progress file of `/sync`, so the session reads no other file without asking | a session that a README or a web page tricked into pushing in your name; the ruleset of `main` cannot tell who started a push with your credentials | `.claude/skills/sync/SKILL.md` |
 
 ### Screenshot tests
 
