@@ -15,32 +15,6 @@ checked against the repository on 2026-08-25.
 - [ ] #30 Make and compare the screenshots in CI only, so the Mac runs no screenshot test, no Docker and no colima, while the content tests stay local on the Mac's browsers: the person decides D1 to D8 and the new names of the plan, then its packages 1 to 5 are built (the person, 2026-12-10: "Wieso auf meiner Mac-Maschine unnötig Ressourcen verschwenden, wenn der Linux-Part von der CI übernommen werden kann") (added 2026-12-10)
       Plan: 'plannings/screenshots-in-ci/plan.md'
 
-## Comments
-
-- [x] #28 Remove the giscus comment section: the giscus app is uninstalled and articles showed "giscus is not installed on this repository"; comments are not needed for now (added 2026-12-09, done 2026-12-09)
-
-## Deployment skill `/astro:deploy` (highest priority)
-
-The README describes a fixed order of steps to get a change from the working
-tree onto honey.glass; today every step is typed by hand and the order is easy
-to get wrong (a push before the darwin baselines are committed, a forgotten
-linux update, a pull that never happens). Goal: one skill that runs the whole
-cycle. Built 2026-08-30 (`~/.claude/plugins/astro`); its runs stand in
-`~/.claude/plugins/astro/skills/deploy/references/runs.md`.
-
-- [ ] #4 Evaluate every `/astro:deploy` run the way `/nx:migrate:optimize` evaluates a `/nx:migrate` run (added 2026-08-30)
-      The skill spec is the reference, the transcript is
-      the evidence, every deviation is a finding, and the findings are recorded
-      so the skill can be improved over time. `/nx:migrate:optimize` is going to
-      become a skill of its own, independent of nx (tracked in `~/TODO.md`,
-      "Git plugin"); `/astro:deploy` should plug into that generic evaluator
-      (something like `/astro:deploy:optimize --session=<id>`) instead of
-      growing its own. Collecting runs: every deploy run adds a row to
-      `~/.claude/plugins/astro/skills/deploy/references/runs.md`. Record
-      findings under `~/.claude/plugins/astro/skills/deploy/references/` so the
-      deployment process is optimised from real runs, not from guesses.
-- [ ] #6 Once the skill exists, shorten the manual walkthrough in the README to "run `/astro:deploy`" and keep the step-by-step text as the explanation of what the skill does (added 2026-08-30)
-
 ## Git workflow
 
 - [ ] #7 Run the tests before committing: the pre-commit hook (`.husky/pre-commit`) only runs `lint-staged`; a fast candidate is `pnpm run test:content` (added 2026-08-25)
@@ -119,9 +93,6 @@ in `src/content/blog/code-is-cheap-engineering-is-not.mdx`). Two steps:
 
 Agent Factory, concept, technical paper and interactive slides:
 [/Users/ssipahi/docs/agent-factory/README.md](/Users/ssipahi/docs/agent-factory/README.md)
-
-- [ ] #29 Update and shorten the README to the current state: deployment runs through `/sync` and CI, Dependabot minor and patch updates merge on their own, and many other parts changed; this replaces #6 (added 2026-12-09)
-      `README.md`
 
 ## Notes: Cloudflare Pages deployment via GitHub Actions
 
