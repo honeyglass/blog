@@ -13,6 +13,31 @@
         - img
 - main:
     - heading "All Tags" [level=1]
+    - link "ai 2 posts View Tag Archive":
+        - /url: /tags/ai
+        - heading "ai" [level=2]
+        - text: ''
+        - img
+    - link "coding-agents 2 posts View Tag Archive":
+        - /url: /tags/coding-agents
+        - heading "coding-agents" [level=2]
+        - text: ''
+        - img
+    - link "llm 2 posts View Tag Archive":
+        - /url: /tags/llm
+        - heading "llm" [level=2]
+        - text: ''
+        - img
+    - link "software-engineering 1 post View Tag Archive":
+        - /url: /tags/software-engineering
+        - heading "software-engineering" [level=2]
+        - text: ''
+        - img
+    - link "engineering 1 post View Tag Archive":
+        - /url: /tags/engineering
+        - heading "engineering" [level=2]
+        - text: ''
+        - img
     - link "typescript 1 post View Tag Archive":
         - /url: /tags/typescript
         - heading "typescript" [level=2]
@@ -35,6 +60,7 @@
         - /url: /imprint
     - link "Privacy":
         - /url: /privacy
+    - button "Cookie settings"
     - link "Twitter":
         - /url: https://twitter.com/Bitcollage
     - link "Github":

@@ -149,6 +149,9 @@
             - listitem:
                 - strong: 'Resource logging:'
                 - text: I will log CPU and RAM during the whole run, which I did not do last time.
+            - listitem:
+                - strong: 'Sandboxes:'
+                - text: I need to look into sandboxes, at a low level, through Claude Code’s function hooks. They are probably important for long-running tasks. I want to let the agents run with a clear conscience, without fearing that they wipe my machine or do other bad things.
         - heading "Conclusion" [level=2]
         - paragraph: 'This run was my first real step toward agent factories, and it confirmed four things for me:'
         - list:
@@ -195,6 +198,7 @@
         - /url: /imprint
     - link "Privacy":
         - /url: /privacy
+    - button "Cookie settings"
     - link "Twitter":
         - /url: https://twitter.com/Bitcollage
     - link "Github":

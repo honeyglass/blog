@@ -184,6 +184,7 @@
         - /url: /imprint
     - link "Privacy":
         - /url: /privacy
+    - button "Cookie settings"
     - link "Twitter":
         - /url: https://twitter.com/Bitcollage
     - link "Github":
