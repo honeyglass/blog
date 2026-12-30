@@ -1,6 +1,9 @@
 # written by their tools on every update
 pnpm-lock.yaml
 
+# the banner library as its CDN serves it, byte for byte
+tests/fixtures/cookieconsent-3.0.0.umd.js
+
 # Markdown later: Prettier turns *x* into _x_ and adds escapes, which changes what an agent reads
 *.md
 *.mdx

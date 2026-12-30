@@ -210,7 +210,7 @@ never uses a server that is already running.
 | :--- | :--- | :--- |
 | `content` | the accessibility tree of every page | `tests/expect-contents/` |
 | `visual` | a screenshot of every page, light and dark, in Chromium | `tests/visual.spec.ts-snapshots/` |
-| `chromium`, `firefox`, `webkit` | navigation through the site, and the lightbox of every post | `tests/expect-contents/` |
+| `chromium`, `firefox`, `webkit` | navigation through the site, the lightbox of every post, and Google Analytics waiting for consent | `tests/expect-contents/` |
 | `baselines` | every page has its screenshots; no baseline is left of a page that is gone | none |
 | `drafts-build` | nothing of `src/drafts/` reaches `dist/` | none |
 | `drafts-dev` | `pnpm run dev` lists drafts, and `hidden` works | none |
@@ -300,6 +300,7 @@ that fails when an update or an edit breaks it.
 | Every page in the sitemap has both baselines, and no baseline is left of a page that is gone | `content.spec.ts`, `visual.spec.ts`, `baseline-parity.spec.ts` |
 | The footer, the hero and the contact page link Twitter and GitHub only; the imprint names the source and GPL-3.0 | `content.spec.ts`, `visual.spec.ts` |
 | Every image in a post but its `seo.image` opens in the lightbox | `lightbox.spec.ts` |
+| Google Analytics loads only after the visitor accepts "analytics" in the cookie banner, on every page | `consent.spec.ts` |
 | `pnpm run test:watch` finds new pages, asks, and writes both baselines on `y` | `tooling.spec.ts`, `watcher.spec.ts` |
 | `pnpm run sync` stops off `main`, on red CI or a conflict, tests your commits and never pushes | `sync.spec.ts` |
 | `pnpm run ci:watch` ends with 0 only once every job the deploy needs and the deploy succeeded | `sync.spec.ts` |

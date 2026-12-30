@@ -5,7 +5,7 @@ import 'https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@v3.0.0/dist/cookieco
  * https://cookieconsent.orestbida.com/reference/configuration-reference.html
  * https://cookieconsent.orestbida.com/essential/getting-started.html#configuration
  */
-CookieConsent.run({
+const config = {
   cookie: {
     name: 'cc_cookie',
   },
@@ -112,4 +112,13 @@ CookieConsent.run({
       },
     },
   },
+};
+
+CookieConsent.run(config);
+
+// ClientRouter swaps the page without a reload: the banner and the scripts it started are gone,
+// so it starts anew on the new page. The visitor's choice stays in its cookie.
+document.addEventListener('astro:after-swap', () => {
+  CookieConsent.reset();
+  CookieConsent.run(config);
 });
