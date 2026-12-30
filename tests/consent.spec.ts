@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 /**
  * Google Analytics loads only after the visitor accepts the category "analytics" in the
- * cookie banner, and stays off after "Reject all".
+ * cookie banner, and stays off after "Reject all". The footer opens the choice again.
  *
  * The browser has no network (scripts/browser-server.ts), so the two third parties are
  * answered here: the banner's library with the file cdn.jsdelivr.net serves under the URL
@@ -51,6 +51,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 });
 
 const banner = (page: Page) => page.getByRole('dialog', { name: 'We use cookies' });
+
+const settings = (page: Page) => page.getByRole('dialog', { name: 'Manage cookie preferences' });
 
 /** Waits until Partytown has run what the page gave it, so a script it did not run stays unrun. */
 async function partytownDone(page: Page) {
@@ -106,4 +108,34 @@ test('still asks for a choice on the next page, and follows it', async ({ page }
   await banner(page).getByRole('button', { name: 'Accept all' }).click();
 
   await expect.poll(() => asked).toHaveLength(1);
+});
+
+test('opens the cookie settings from the footer, on the next page too', async ({ page }) => {
+  await page.goto('/');
+  await banner(page).getByRole('button', { name: 'Reject all' }).click();
+  await page.getByRole('button', { name: 'Cookie settings' }).click();
+  await expect(settings(page)).toBeVisible();
+  // The close button is an icon, which has no size without the CDN's styles.
+  await page.keyboard.press('Escape');
+  await expect(settings(page)).toBeHidden();
+
+  await openArchive(page);
+  await page.getByRole('button', { name: 'Cookie settings' }).click();
+  await expect(settings(page)).toBeVisible();
+});
+
+test('stops Google Analytics at once when the visitor withdraws', async ({ page }) => {
+  await page.goto('/');
+  await banner(page).getByRole('button', { name: 'Accept all' }).click();
+  await expect.poll(() => asked).toHaveLength(1);
+
+  // What runs already ends only with the page, so the withdrawal has to load it anew.
+  const reloaded = page.waitForEvent('load');
+  await page.getByRole('button', { name: 'Cookie settings' }).click();
+  await settings(page).getByRole('button', { name: 'Reject all' }).click();
+  await reloaded;
+  await partytownDone(page);
+
+  await expect(banner(page)).toBeHidden();
+  expect(asked).toHaveLength(1);
 });

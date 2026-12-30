@@ -509,6 +509,15 @@
         - link "#never":
             - /url: /tags/never
         - button "Copy link": Share
+    - heading "Read Next" [level=2]
+    - link /Generating Code Is Cheap, Engineering Is Not September 2, \d+ \(Updated on September 3, \d+ \) Generating code has become cheap\. Building good software has not\. AI takes over more of the implementation, and engineers move one level higher\. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business\. Read Post/:
+        - /url: /blog/code-is-cheap-engineering-is-not/
+        - heading "Generating Code Is Cheap, Engineering Is Not" [level=3]
+        - time: /September 2, \d+/
+        - text: (Updated on
+        - time: /September 3, \d+/
+        - text: ) Generating code has become cheap. Building good software has not. AI takes over more of the implementation, and engineers move one level higher. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business. Read Post
+        - img
 - contentinfo:
     - link "Contact":
         - /url: /contact
@@ -516,6 +525,7 @@
         - /url: /imprint
     - link "Privacy":
         - /url: /privacy
+    - button "Cookie settings"
     - link "Twitter":
         - /url: https://twitter.com/Bitcollage
     - link "Github":

@@ -13,6 +13,22 @@
         - img
 - main:
     - heading "Blog Archive" [level=1]
+    - link /First Long-Running Task in the Agent Loop September \d+, \d+ \(Updated on October 4, \d+ \) I gave Claude a dry run of a big migration on Friday evening and wanted it to run through the weekend\. The result is solid\. Running fully on its own did not work, and these are the reasons\. Read Post/:
+        - /url: /blog/first-long-running-task-in-the-agent-loop/
+        - heading "First Long-Running Task in the Agent Loop" [level=2]
+        - time: /September \d+, \d+/
+        - text: (Updated on
+        - time: /October 4, \d+/
+        - text: ) I gave Claude a dry run of a big migration on Friday evening and wanted it to run through the weekend. The result is solid. Running fully on its own did not work, and these are the reasons. Read Post
+        - img
+    - link /Generating Code Is Cheap, Engineering Is Not September 2, \d+ \(Updated on September 3, \d+ \) Generating code has become cheap\. Building good software has not\. AI takes over more of the implementation, and engineers move one level higher\. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business\. Read Post/:
+        - /url: /blog/code-is-cheap-engineering-is-not/
+        - heading "Generating Code Is Cheap, Engineering Is Not" [level=2]
+        - time: /September 2, \d+/
+        - text: (Updated on
+        - time: /September 3, \d+/
+        - text: ) Generating code has become cheap. Building good software has not. AI takes over more of the implementation, and engineers move one level higher. From up there, they design the systems the code lives in, set the rules AI has to work within, and still see the users, the product, and the business. Read Post
+        - img
     - 'link /The never type in TypeScript February \d+, \d+ \(Updated on March \d+, \d+ \) The greatly underestimated and often overlooked never type is a core Type in the TypeScript type hierarchy\. TypeScript itself says: "The never type represents the type of values that never occur\." Even though it is said to never appear, it is omnipresent\. Read Post/':
         - /url: /blog/the-never-type-in-typescript/
         - heading "The never type in TypeScript" [level=2]
@@ -29,6 +45,7 @@
         - /url: /imprint
     - link "Privacy":
         - /url: /privacy
+    - button "Cookie settings"
     - link "Twitter":
         - /url: https://twitter.com/Bitcollage
     - link "Github":

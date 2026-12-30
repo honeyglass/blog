@@ -30,6 +30,7 @@ const config = {
     },
     analytics: {
       autoClear: {
+        reloadPage: true, // a withdrawal stops the scripts that already run
         cookies: [
           {
             name: /^_ga/, // regex: match all cookies starting with '_ga'

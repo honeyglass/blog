@@ -301,6 +301,7 @@ that fails when an update or an edit breaks it.
 | The footer, the hero and the contact page link Twitter and GitHub only; the imprint names the source and GPL-3.0 | `content.spec.ts`, `visual.spec.ts` |
 | Every image in a post but its `seo.image` opens in the lightbox | `lightbox.spec.ts` |
 | Google Analytics loads only after the visitor accepts "analytics" in the cookie banner, on every page | `consent.spec.ts` |
+| "Cookie settings" in the footer opens the choice again, and a withdrawal stops Google Analytics at once | `consent.spec.ts` |
 | `pnpm run test:watch` finds new pages, asks, and writes both baselines on `y` | `tooling.spec.ts`, `watcher.spec.ts` |
 | `pnpm run sync` stops off `main`, on red CI or a conflict, tests your commits and never pushes | `sync.spec.ts` |
 | `pnpm run ci:watch` ends with 0 only once every job the deploy needs and the deploy succeeded | `sync.spec.ts` |
