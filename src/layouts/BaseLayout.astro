@@ -33,12 +33,15 @@ const deployedAt = new Intl.DateTimeFormat('de-DE', {
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orestbida/cookieconsent@v3.0.0/dist/cookieconsent.css"
     />
+    {/* text/plain never runs. The banner (public/cookieconsent.js) gives a script its data-type once "analytics" is accepted. */}
     <script
-      type="text/partytown"
+      type="text/plain"
+      data-category="analytics"
+      data-type="text/partytown"
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-0LJB57S778"
     ></script>
-    <script type="text/partytown">
+    <script type="text/plain" data-category="analytics" data-type="text/partytown">
       window.dataLayer = window.dataLayer || [];
       /* eslint prefer-rest-params: "off"*/
       function gtag() {
