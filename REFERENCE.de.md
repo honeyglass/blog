@@ -20,7 +20,7 @@ Jedes Werkzeug, das das Repository braucht, und wofür.
 | Werkzeug | Version | Wofür |
 | :--- | :--- | :--- |
 | Node | 24, aus `.nvmrc` | führt Astro und die Skripte aus; jeder CI-Job, der baut oder testet, liest dieselbe Datei |
-| pnpm | 12.9.0, mit seinem sha512 in `package.json` gepinnt | `corepack enable` installiert genau dieses und prüft seinen Hash |
+| pnpm | 12.31.0, mit seinem sha512 in `package.json` gepinnt | `corepack enable` installiert genau dieses und prüft seinen Hash |
 | Docker | beliebig | jeder Testlauf nimmt seine Browser aus dem Playwright-Image; auf einem Mac über colima, das die Skripte starten, wenn kein Docker antwortet, und wieder stoppen, wenn sie enden und kein anderer Container läuft, aber nicht installieren |
 | GitHub CLI | angemeldet mit `gh auth login` | `pnpm run sync` und `pnpm run ci:watch` lesen damit CI von `main` |
 | git | mit `origin` auf GitHub | `pnpm run sync` und `pnpm run ci:watch` lesen das Repository aus `origin` |
