@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "license": "GPL-3.0-only",
   "type": "module",
-  "packageManager": "pnpm@12.9.0+sha512.8f64efa0b792986ca98ae568791bcd7722807e274c4f0c1d9853c62116495c584119db98762a2a5343b1684d361b9ae26fdd16d551666d7635346d3fae830ddd",
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0",
   "scripts": {
     "astro": "astro",
     "build": "astro build && node scripts/browser-server.ts playwright test --project=content --update-snapshots=missing",
