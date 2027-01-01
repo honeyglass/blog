@@ -16,4 +16,4 @@ jobs:
     permissions: {}
     steps:
       # Pinned to the same commit of honeyglass/actions as the auto-merge workflow.
-      - uses: honeyglass/actions/dependabot-auto-merge/rerun-active@1a6544ea9ca7702d68c0d3951665158b3a070d7a
+      - uses: honeyglass/actions/dependabot-auto-merge/rerun-active@b28d6d1099b25fe13fc4c5d3d692f40d089dcfd0
