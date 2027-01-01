@@ -20,7 +20,7 @@ Each tool the repository needs, and why.
 | Tool | Version | Why |
 | :--- | :--- | :--- |
 | Node | 24, from `.nvmrc` | runs Astro and the scripts; every CI job that builds or tests reads the same file |
-| pnpm | 12.9.0, pinned with its sha512 in `package.json` | `corepack enable` installs exactly this one and checks its hash |
+| pnpm | 12.31.0, pinned with its sha512 in `package.json` | `corepack enable` installs exactly this one and checks its hash |
 | Docker | any | every test run takes its browsers from the Playwright image; on a Mac through colima, which the scripts start when no Docker answers and stop again when they end and no other container runs, but do not install |
 | GitHub CLI | logged in with `gh auth login` | `pnpm run sync` and `pnpm run ci:watch` read CI of `main` with it |
 | git | with `origin` on GitHub | `pnpm run sync` and `pnpm run ci:watch` read the repository from `origin` |
